@@ -512,3 +512,44 @@ class TestMergeAdjacent:
         assert len(merged["words"]) == 2
         assert merged["words"][0]["word"] == "안녕하세요"
         assert merged["words"][1]["word"] == "반갑습니다"
+
+    def test_invalid_index(self):
+        segs = [make_speech(["가"], 0.0, 1.0), make_speech(["나"], 1.0, 2.0)]
+        assert segment_ops.merge_adjacent_segments(segs, -1) is False
+        assert segment_ops.merge_adjacent_segments(segs, 5) is False
+        assert len(segs) == 2  # unchanged
+
+    def test_no_next_speech(self):
+        segs = [make_speech(["혼자"], 0.0, 1.0)]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is False
+        assert len(segs) == 1
+
+    def test_reject_head_ng(self):
+        segs = [
+            make_speech(["실패"], 0.0, 1.0, status="NG", reason="retake"),
+            make_speech(["성공"], 1.0, 2.0),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is False
+        assert len(segs) == 2
+
+    def test_reject_head_silence(self):
+        segs = [make_silence(0.0, 1.0), make_speech(["가"], 1.0, 2.0)]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is False
+        assert len(segs) == 2
+
+    def test_reject_tail_ng(self):
+        segs = [
+            make_speech(["가"], 0.0, 1.0),
+            make_speech(["나"], 1.0, 2.0, status="NG", reason="retake"),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is False
+        assert len(segs) == 2
+
+    def test_reject_ng_between_head_and_tail(self):
+        segs = [
+            make_speech(["가"], 0.0, 1.0),
+            make_speech(["실패"], 1.0, 1.5, status="NG", reason="retake"),
+            make_speech(["나"], 1.5, 2.5),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is False
+        assert len(segs) == 3
