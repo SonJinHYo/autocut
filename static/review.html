@@ -1,0 +1,1914 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoCut Review</title>
+<style>
+:root {
+  --bg: #fff; --bg2: #f5f5f0; --fg: #1a1a1a; --fg2: #666; --fg3: #999;
+  --border: rgba(0,0,0,0.1); --ok: #97C459; --ok-bg: #EAF3DE; --ok-fg: #27500A;
+  --ng: #E24B4A; --ng-bg: #FCEBEB; --ng-fg: #791F1F;
+  --fix: #EF9F27; --fix-bg: #FAEEDA; --fix-fg: #633806;
+  --sil: #888; --sil-bg: #eee; --sil-fg: #666;
+  --accent: #378ADD;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a1a;--bg2:#252525;--fg:#e0e0e0;--fg2:#999;--fg3:#666;
+  --border:rgba(255,255,255,0.1);--ok-bg:#1a2e0a;--ok-fg:#b5e078;
+  --ng-bg:#2e0f0f;--ng-fg:#f5a0a0;--fix-bg:#2e1f08;--fix-fg:#f5c870;
+  --sil-bg:#333;--sil-fg:#999;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}
+.container{
+  max-width:1400px;margin:0 auto;padding:20px;
+  display:grid;grid-template-columns:440px 1fr;gap:24px;
+  height:100vh;
+}
+.left-col{
+  position:sticky;top:20px;align-self:start;
+  max-height:calc(100vh - 40px);
+  display:flex;flex-direction:column;gap:12px;overflow:hidden;
+}
+.right-col{
+  max-height:calc(100vh - 40px);overflow-y:auto;padding-right:8px;
+}
+.header h1{font-size:16px;font-weight:500;word-break:break-all}
+.header .meta{font-size:12px;color:var(--fg2);margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat{background:var(--bg2);border-radius:6px;padding:8px 10px}
+.stat-label{font-size:10px;color:var(--fg3);margin-bottom:2px}
+.stat-val{font-size:14px;font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--fg2)}
+.legend span{display:flex;align-items:center;gap:4px}
+.ldot{width:8px;height:8px;border-radius:2px}
+.media-wrap{
+  position:relative;background:var(--bg2);border-radius:8px;overflow:hidden;
+  padding:14px 18px;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  min-height:60px;
+}
+.media-controls{
+  display:flex;align-items:center;justify-content:center;gap:14px;min-height:50px;
+}
+.video-preview{
+  width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;
+  display:block;object-fit:contain;
+}
+.play-pause-btn{
+  font-size:22px;width:50px;height:50px;border-radius:50%;
+  border:1px solid var(--border);background:var(--fg);color:var(--bg);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-weight:500;flex-shrink:0;padding:0;line-height:1;
+}
+.play-pause-btn:disabled{opacity:0.4;cursor:not-allowed}
+.play-pause-btn:hover:not(:disabled){opacity:0.85}
+.load-status{font-size:12px;color:var(--fg2);font-family:ui-monospace,monospace}
+.player-info{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;color:var(--fg2);
+}
+.time-display{font-family:ui-monospace,monospace;font-size:12px;color:var(--fg2)}
+.play-seg-btn{
+  padding:5px 12px;border:1px solid var(--border);border-radius:6px;
+  background:var(--bg);color:var(--fg);cursor:pointer;font-size:11px;
+}
+.play-seg-btn:hover{background:var(--bg2)}
+.timeline{
+  position:relative;height:26px;border-radius:6px;overflow:hidden;
+  cursor:pointer;background:var(--bg2);
+}
+.tl-seg{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;transition:opacity .1s}
+.tl-seg:hover{opacity:.8}
+.tl-cursor{
+  position:absolute;top:0;bottom:0;width:2px;background:var(--accent);
+  pointer-events:none;box-shadow:0 0 4px var(--accent);
+  transition:left 0.1s linear;
+}
+.bottom-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding-top:8px;border-top:1px solid var(--border);
+}
+.bottom-info{font-size:11px;color:var(--fg2);flex:1}
+.bottom-actions{display:flex;gap:6px}
+.btn{padding:7px 14px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;font-size:12px}
+.btn:hover{background:var(--bg2)}
+.btn-primary{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:500}
+.btn-primary:hover{opacity:.9}
+
+.seg-list{display:flex;flex-direction:column;gap:4px}
+.seg-row{
+  display:flex;align-items:stretch;border:1px solid var(--border);
+  border-radius:6px;overflow:hidden;background:var(--bg);
+  transition:border-color .15s,box-shadow .15s,background .15s;
+  cursor:pointer;scroll-margin:100px;
+}
+.seg-row:hover{border-color:var(--accent)}
+.seg-row.active{border-color:var(--accent)}
+.seg-row.playing{
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px var(--accent),0 4px 12px rgba(55,138,221,0.18);
+  background:color-mix(in srgb,var(--accent) 8%,var(--bg));
+}
+.seg-bar{width:4px;flex-shrink:0}
+.seg-body{flex:1;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;min-width:0}
+.pill{font-size:10px;padding:1px 8px;border-radius:10px;font-weight:600;flex-shrink:0;margin-top:3px}
+.pill-ok{background:var(--ok-bg);color:var(--ok-fg)}
+.pill-ng{background:var(--ng-bg);color:var(--ng-fg)}
+.pill-sil{background:var(--sil-bg);color:var(--sil-fg)}
+.pill-edit{background:color-mix(in srgb,var(--accent) 18%,var(--bg));color:var(--accent);border:1px solid var(--accent)}
+.seg-time{font-size:12px;font-family:ui-monospace,monospace;color:var(--fg2);min-width:96px;flex-shrink:0;margin-top:4px}
+.seg-text{font-size:14px;flex:1;min-width:0;line-height:1.6;word-break:break-word;white-space:normal}
+.seg-text del{color:var(--ng-fg);background:var(--ng-bg);text-decoration:line-through;padding:0 3px;border-radius:3px;opacity:.85}
+.seg-text ins{color:var(--fix-fg);background:var(--fix-bg);text-decoration:none;font-weight:500;padding:0 3px;border-radius:3px}
+.seg-text.ng-dim{text-decoration:line-through;color:var(--fg3);opacity:.7}
+.seg-dur{font-size:11px;color:var(--fg3);min-width:40px;text-align:right;flex-shrink:0;margin-top:4px}
+.seg-actions{display:flex;gap:4px;flex-shrink:0;align-items:flex-start;margin-top:2px}
+.seg-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--fg);cursor:pointer}
+.seg-btn:hover{background:var(--bg2)}
+.seg-btn-ok{border-color:var(--ok);color:var(--ok-fg)}
+.seg-btn-ng{border-color:var(--ng);color:var(--ng-fg)}
+.seg-btn-toggle{border-color:var(--fix);color:var(--fix-fg)}
+.seg-btn-toggle.active{background:var(--fix-bg)}
+.seg-btn-merge{background:var(--bg2,#2a2a2a);color:var(--fg,#ddd)}
+.seg-btn-merge:hover:not(:disabled){background:var(--bg3,#3a3a3a)}
+.sus-word{
+  background:var(--fix-bg);color:var(--fix-fg);
+  border-bottom:2px dotted var(--fix);
+  padding:0 2px;border-radius:2px;
+}
+.sus-badge{
+  font-size:10px;font-weight:600;color:var(--fix-fg);background:var(--fix-bg);
+  border:1px solid var(--fix);border-radius:10px;padding:1px 6px;
+  flex-shrink:0;margin-top:3px;
+}
+.seg-row.has-sus .seg-bar{
+  background:linear-gradient(to bottom,var(--ok) 50%,var(--fix) 50%) !important;
+}
+.rep-word{
+  background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);
+  border-bottom:2px dotted var(--accent);
+  padding:0 2px;border-radius:2px;
+}
+.rep-badge{
+  font-size:10px;font-weight:600;color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 14%,var(--bg));
+  border:1px solid var(--accent);border-radius:10px;padding:1px 6px;
+  flex-shrink:0;margin-top:3px;
+}
+.seg-row.has-rep .seg-bar{
+  background:linear-gradient(to bottom,var(--ok) 66%,var(--accent) 66%) !important;
+}
+.seg-row.has-sus.has-rep .seg-bar{
+  background:linear-gradient(to bottom,var(--ok) 40%,var(--fix) 40% 70%,var(--accent) 70%) !important;
+}
+.seg-row.editing{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+
+.seg-editor{
+  background:var(--bg2);border:2px solid var(--accent);border-top:none;
+  border-radius:0 0 6px 6px;margin-top:-4px;padding:12px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.editor-row{display:flex;flex-direction:column;gap:6px}
+.editor-label{font-size:11px;color:var(--fg2);font-weight:500}
+.word-bar{
+  position:relative;height:54px;margin-top:4px;
+  background:var(--bg);border:1px solid var(--border);border-radius:4px;
+  user-select:none;touch-action:none;cursor:crosshair;overflow:hidden;
+}
+.word-bar-track{position:absolute;inset:0;pointer-events:none}
+.sus-region{
+  position:absolute;top:0;bottom:0;
+  background:color-mix(in srgb,var(--fix) 28%,transparent);
+  border-top:2px solid var(--fix);border-bottom:2px solid var(--fix);
+  pointer-events:none;z-index:1;
+}
+.rep-region{
+  position:absolute;top:0;bottom:0;
+  background:color-mix(in srgb,var(--accent) 22%,transparent);
+  border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);
+  pointer-events:none;z-index:1;
+}
+.rep-region-label{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:10px;color:var(--accent);font-weight:600;
+  white-space:nowrap;pointer-events:none;
+}
+.cut-region{
+  position:absolute;top:0;bottom:0;
+  background:repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb,var(--accent) 38%,transparent) 0,
+    color-mix(in srgb,var(--accent) 38%,transparent) 5px,
+    color-mix(in srgb,var(--accent) 12%,transparent) 5px,
+    color-mix(in srgb,var(--accent) 12%,transparent) 10px
+  );
+  border-left:2px solid var(--accent);border-right:2px solid var(--accent);
+  pointer-events:none;z-index:2;
+}
+.cut-region-label{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:9px;color:var(--accent);font-weight:700;
+  white-space:nowrap;pointer-events:none;
+  background:var(--bg);padding:1px 5px;border-radius:8px;
+  border:1px solid var(--accent);
+}
+.sus-region-label{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:10px;color:var(--fix-fg);font-weight:600;
+  white-space:nowrap;pointer-events:none;
+}
+.word-bar-playhead{
+  position:absolute;top:0;bottom:0;width:2px;
+  background:var(--accent);box-shadow:0 0 6px var(--accent);
+  pointer-events:none;z-index:4;
+  transition:left .05s linear;
+}
+.cut-mask{
+  position:absolute;top:0;bottom:0;
+  background:repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb,var(--ng) 38%,transparent) 0,
+    color-mix(in srgb,var(--ng) 38%,transparent) 6px,
+    color-mix(in srgb,var(--ng) 18%,transparent) 6px,
+    color-mix(in srgb,var(--ng) 18%,transparent) 12px
+  );
+  border-left:2px solid var(--ng);border-right:2px solid var(--ng);
+  pointer-events:none;z-index:3;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;
+  overflow:visible;
+}
+.cut-mask-label{
+  font-size:11px;font-weight:700;color:#fff;
+  background:var(--ng);padding:2px 8px;border-radius:10px;
+  white-space:nowrap;letter-spacing:0.3px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.3);
+}
+.cut-mask-time{
+  position:absolute;top:-16px;font-size:10px;
+  color:var(--ng);font-family:ui-monospace,monospace;
+  white-space:nowrap;font-weight:600;
+}
+.cut-mask-time.left{left:0;transform:translateX(-50%)}
+.cut-mask-time.right{right:0;transform:translateX(50%)}
+.word-bar-axis{
+  display:flex;justify-content:space-between;
+  font-size:10px;color:var(--fg3);font-family:ui-monospace,monospace;
+  margin-top:2px;
+}
+.edit-textarea{
+  width:100%;min-height:60px;padding:8px 10px;font-family:inherit;font-size:13px;
+  border:1px solid var(--border);border-radius:4px;
+  background:var(--bg);color:var(--fg);resize:vertical;
+}
+.editor-actions{display:flex;gap:6px;flex-wrap:wrap}
+.editor-actions button{
+  font-size:11px;padding:6px 12px;border:1px solid var(--border);border-radius:4px;
+  background:var(--bg);color:var(--fg);cursor:pointer;
+}
+.editor-actions button:hover{background:var(--bg2)}
+.editor-actions button:disabled{opacity:.4;cursor:not-allowed}
+.editor-actions .btn-cut{border-color:var(--ng);color:var(--ng-fg)}
+.editor-actions .btn-cut:hover:not(:disabled){background:var(--ng-bg)}
+.editor-actions .btn-save{border-color:var(--accent);color:var(--accent)}
+.editor-actions .btn-save:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.padding-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.padding-control{display:flex;align-items:center;gap:4px}
+.pad-side-label{font-size:11px;color:var(--fg2);min-width:22px}
+.pad-btn{
+  font-size:12px;width:22px;height:22px;padding:0;border:1px solid var(--border);
+  border-radius:3px;background:var(--bg);color:var(--fg);cursor:pointer;line-height:1;
+}
+.pad-btn:hover{background:var(--bg2)}
+.pad-value{
+  font-size:11px;font-family:ui-monospace,monospace;min-width:70px;text-align:center;
+  color:var(--fg);
+}
+.btn-pad-reset{
+  font-size:11px;padding:4px 10px;border:1px solid var(--border);border-radius:3px;
+  background:var(--bg);color:var(--fg2);cursor:pointer;margin-left:auto;
+}
+.btn-pad-reset:hover:not(:disabled){background:var(--bg2);color:var(--fg)}
+.btn-pad-reset:disabled{opacity:.35;cursor:not-allowed}
+.seg-btn-edit{border-color:var(--accent);color:var(--accent)}
+
+@media (max-width:900px){
+  .container{grid-template-columns:1fr;height:auto;gap:16px}
+  .left-col{position:relative;top:0;max-height:none}
+  .right-col{max-height:60vh}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="left-col">
+    <div class="header">
+      <h1 id="filename">Loading...</h1>
+      <div class="meta" id="duration-info"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="legend">
+      <span><span class="ldot" style="background:var(--ok)"></span>OK</span>
+      <span><span class="ldot" style="background:var(--ng)"></span>DEL</span>
+      <span><span class="ldot" style="background:var(--fix)"></span>교정</span>
+      <span><span class="ldot" style="background:var(--sil)"></span>Silence</span>
+    </div>
+    <div class="media-wrap" id="media-wrap"></div>
+    <div class="player-info">
+      <span class="time-display" id="time-display">0:00 / 0:00</span>
+      <button class="play-seg-btn" id="edited-mode-btn" onclick="toggleEditedMode()">편집본 ON</button>
+      <button class="play-seg-btn" onclick="playSelectedSegment()">선택 구간 재생</button>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="bottom-bar">
+      <span class="bottom-info" id="bottom-info"></span>
+      <div class="bottom-actions">
+        <button class="btn" id="undo-btn" onclick="handleUndo()" disabled>↶ 되돌리기</button>
+        <button class="btn" onclick="exportJson()">JSON</button>
+        <button class="btn btn-primary" onclick="confirmAndGenerate()">편집본 생성</button>
+      </div>
+    </div>
+  </div>
+  <div class="right-col" id="right-col">
+    <div class="seg-list" id="seg-list"></div>
+  </div>
+</div>
+
+<script>
+// ═════════════════════════════════════════════════════════════════
+// WebAudioPlayer — drop-in replacement that mimics the HTMLAudioElement
+// interface (currentTime, play/pause, duration, addEventListener for
+// timeupdate/play/playing/pause/seeked/ended/loadedmetadata) but is backed
+// by the Web Audio API. Every seek spawns a new AudioBufferSourceNode so
+// playback is sample-accurate regardless of AAC frame alignment.
+// ═════════════════════════════════════════════════════════════════
+class WebAudioPlayer extends EventTarget {
+  constructor() {
+    super();
+    this._ctx = null;
+    this._buffer = null;
+    this._src = null;
+    this._startedAtCtxTime = 0;
+    this._startOffset = 0;
+    this._pausedAt = 0;
+    this._paused = true;
+    this._playEndTime = null;   // optional auto-stop (used for chunked play)
+    this._rafTick = 0;
+  }
+
+  get duration() { return this._buffer ? this._buffer.duration : 0; }
+  get paused() { return this._paused; }
+
+  get currentTime() {
+    if (this._paused || !this._ctx) return this._pausedAt;
+    const t = this._startOffset + (this._ctx.currentTime - this._startedAtCtxTime);
+    return Math.max(0, Math.min(this.duration, t));
+  }
+
+  set currentTime(t) {
+    t = Math.max(0, Math.min(this.duration || 0, t));
+    this._pausedAt = t;
+    if (!this._paused) {
+      this._startNewSource(t, this._playEndTime);
+    }
+    this.dispatchEvent(new Event('seeked'));
+  }
+
+  async load(url) {
+    this._ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('audio fetch failed');
+    const arr = await resp.arrayBuffer();
+    this._buffer = await this._ctx.decodeAudioData(arr);
+    this.dispatchEvent(new Event('loadedmetadata'));
+  }
+
+  async play() {
+    if (!this._buffer) return;
+    if (this._ctx.state === 'suspended') {
+      try { await this._ctx.resume(); } catch (_) {}
+    }
+    this._startNewSource(this._pausedAt, this._playEndTime);
+    this._paused = false;
+    this._startTicking();
+    this.dispatchEvent(new Event('play'));
+    this.dispatchEvent(new Event('playing'));
+  }
+
+  pause() {
+    if (this._paused) return;
+    this._pausedAt = this.currentTime;
+    this._stopSource();
+    this._paused = true;
+    this._stopTicking();
+    this.dispatchEvent(new Event('pause'));
+  }
+
+  // Schedule an automatic stop at a given buffer time. Set to null to play
+  // through to the end. Used by chunk players that want each chunk to
+  // auto-stop precisely at its boundary.
+  setPlayEndTime(t) {
+    this._playEndTime = t;
+    // If currently playing, restart the source from current position with
+    // the new end time so the bound is enforced.
+    if (!this._paused) {
+      const nowAt = this.currentTime;
+      this._startNewSource(nowAt, this._playEndTime);
+    }
+  }
+
+  _startNewSource(offset, endTime) {
+    this._stopSource();
+    const src = this._ctx.createBufferSource();
+    src.buffer = this._buffer;
+    src.connect(this._ctx.destination);
+    let duration;
+    if (endTime != null && endTime > offset) {
+      duration = endTime - offset;
+    }
+    try {
+      if (duration != null) src.start(0, offset, duration);
+      else src.start(0, offset);
+    } catch (e) {
+      // Source may refuse if ctx is not running yet; swallow and retry later.
+    }
+    src.onended = () => {
+      if (this._src !== src) return;
+      // Natural end: either playEnd reached or full buffer played.
+      this._src = null;
+      if (endTime != null) this._pausedAt = endTime;
+      else this._pausedAt = this.duration;
+      this._paused = true;
+      this._stopTicking();
+      this.dispatchEvent(new Event('ended'));
+    };
+    this._src = src;
+    this._startedAtCtxTime = this._ctx.currentTime;
+    this._startOffset = offset;
+  }
+
+  _stopSource() {
+    if (this._src) {
+      try { this._src.onended = null; this._src.stop(); } catch (_) {}
+      try { this._src.disconnect(); } catch (_) {}
+      this._src = null;
+    }
+  }
+
+  _startTicking() {
+    if (this._rafTick) return;
+    const tick = () => {
+      if (this._paused) { this._rafTick = 0; return; }
+      this.dispatchEvent(new Event('timeupdate'));
+      this._rafTick = requestAnimationFrame(tick);
+    };
+    this._rafTick = requestAnimationFrame(tick);
+  }
+
+  _stopTicking() {
+    if (this._rafTick) { cancelAnimationFrame(this._rafTick); this._rafTick = 0; }
+  }
+}
+
+let cutList = null;
+let mediaInfo = null;
+let allSegments = [];
+let selectedIdx = -1;
+let currentPlayingIdx = -1;
+let playbackIdxCache = [];
+let userScrollSuppressUntil = 0;
+let lastSyncMs = 0;
+const SYNC_INTERVAL_MS = 150;
+let player = null;
+let editedPlaybackMode = true;
+let lastJumpAt = 0;
+let editingIdx = -1;
+let editingTextDraft = '';
+let editingMaskT1 = null;
+let editingMaskT2 = null;
+
+async function init() {
+  const [cutResp, infoResp] = await Promise.all([
+    fetch('/api/cut-list'),
+    fetch('/api/media-info'),
+  ]);
+  const initialCut = await cutResp.json();
+  mediaInfo = await infoResp.json();
+
+  // Build the custom Web Audio-backed player controls. For video inputs,
+  // also inject a muted <video> preview above the controls; it slaves to
+  // the WebAudioPlayer clock so the audio remains sample-accurate.
+  const wrap = document.getElementById('media-wrap');
+  const isVideo = mediaInfo && mediaInfo.kind === 'video';
+  wrap.innerHTML = `
+    ${isVideo ? '<video id="video-preview" class="video-preview" muted playsinline preload="metadata" style="display:none"></video>' : ''}
+    <div class="media-controls">
+      <button id="play-pause-btn" class="play-pause-btn" disabled title="재생 / 일시정지">⏳</button>
+      <span class="load-status" id="load-status">오디오 디코딩 중…</span>
+    </div>
+  `;
+  player = new WebAudioPlayer();
+
+  refreshFromCutList(initialCut);
+  document.getElementById('filename').textContent = cutList.source || 'Unknown';
+  updateEditedModeBtn();
+  refreshUndoBtn();
+
+  // Wire up existing handlers — WebAudioPlayer emits the same events
+  player.addEventListener('timeupdate', onTimeUpdate);
+  player.addEventListener('loadedmetadata', updateTimeDisplay);
+  player.addEventListener('play', startPlaybackTick);
+  player.addEventListener('playing', startPlaybackTick);
+  player.addEventListener('seeked', () => { maybeSkipNg(); });
+
+  // Play/pause button
+  const playBtn = document.getElementById('play-pause-btn');
+  playBtn.addEventListener('click', () => {
+    if (player.paused) player.play();
+    else player.pause();
+  });
+  player.addEventListener('play',  () => { playBtn.textContent = '⏸'; });
+  player.addEventListener('playing', () => { playBtn.textContent = '⏸'; });
+  player.addEventListener('pause', () => { playBtn.textContent = '▶'; });
+  player.addEventListener('ended', () => { playBtn.textContent = '▶'; });
+
+  // Spacebar toggles play/pause (unless focused on an input)
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space') return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+    if (player.paused) player.play();
+    else player.pause();
+  });
+
+  // User scroll detection (suppresses auto-scroll briefly)
+  const rightCol = document.getElementById('right-col');
+  const markUserScroll = () => { userScrollSuppressUntil = performance.now() + 2000; };
+  rightCol.addEventListener('wheel', markUserScroll, { passive: true });
+  rightCol.addEventListener('touchmove', markUserScroll, { passive: true });
+
+  // Kick off proxy polling in parallel with audio decode — they're independent.
+  if (isVideo) startVideoProxyPolling();
+
+  // Kick off the heavy work: full audio decode. The status bar shows progress
+  // and the play button unlocks when the buffer is ready.
+  const tDecodeStart = performance.now();
+  try {
+    await player.load('/api/audio');
+    const ms = Math.round(performance.now() - tDecodeStart);
+    document.getElementById('load-status').textContent =
+      `로드 완료 · ${fmtDur(player.duration)} · ${ms}ms decode`;
+    playBtn.disabled = false;
+    playBtn.textContent = '▶';
+    updateTimeDisplay();
+  } catch (e) {
+    document.getElementById('load-status').textContent = '오디오 로드 실패: ' + e.message;
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════
+// Video preview proxy: poll /api/video-status until ready, then attach
+// a muted <video> slaved to the WebAudioPlayer master clock.
+//
+// Sync strategy: audio is master (AudioContext clock). The <video> element
+// follows via a combination of (a) hard seeks on every player 'seeked'
+// event (covers manual seeks + maybeSkipNg jumps), and (b) continuous
+// proportional drift correction via playbackRate adjustment — tiny speed
+// bumps/drops keep the video element's media clock glued to the audio
+// context clock without the sawtooth pattern that a pure seek-threshold
+// scheme produces.
+// ═════════════════════════════════════════════════════════════════
+function startVideoProxyPolling() {
+  const video = document.getElementById('video-preview');
+  if (!video) return;
+  let attached = false;
+  const poll = async () => {
+    try {
+      const s = await (await fetch('/api/video-status')).json();
+      if (s.error) {
+        console.warn('[proxy] error:', s.error);
+        return;
+      }
+      if (s.ready && !attached) {
+        attached = true;
+        video.src = '/api/video';
+        video.style.display = 'block';
+        video.addEventListener('loadedmetadata', () => {
+          // Bootstrap: if audio is already playing (proxy finished mid-playback),
+          // jump video to the audio position BEFORE calling play() so we don't
+          // start from 0 while audio is at t=60s.
+          video.currentTime = player.currentTime;
+          attachVideoSync(video, player);
+          if (!player.paused) video.play().catch(()=>{});
+        }, { once: true });
+        return;
+      }
+      if (!s.ready) {
+        const pct = Math.round((s.progress || 0) * 100);
+        const statusEl = document.getElementById('load-status');
+        if (statusEl) {
+          const base = player._buffer
+            ? `로드 완료 · ${fmtDur(player.duration)}`
+            : '오디오 디코딩 중…';
+          statusEl.textContent = `${base} · 프록시 ${pct}%`;
+        }
+        setTimeout(poll, 1000);
+      }
+    } catch (e) {
+      setTimeout(poll, 2000);
+    }
+  };
+  poll();
+}
+
+function attachVideoSync(video, player) {
+  // Thresholds chosen for perceptual sync (ITU-R BT.1359 lip-sync tolerance
+  // is +40/-125 ms; we stay well inside).
+  const HARD_SEEK_THRESHOLD = 0.25;  // 250 ms — jump instead of ramping
+  const DEAD_ZONE          = 0.015;  // 15 ms — don't touch playbackRate
+  const SYNC_INTERVAL      = 80;     // ms — softSync cadence
+  const PROP_GAIN          = 2.0;    // playbackRate = 1 + err*gain (clamped)
+  const MAX_RATE_DELTA     = 0.25;   // clamp playbackRate to [0.75, 1.25]
+  let syncTimer = null;
+
+  const ready = () =>
+    isFinite(video.duration) && video.readyState >= 1 && !isNaN(player.currentTime);
+
+  const hardSync = () => {
+    if (!ready()) return;
+    video.currentTime = player.currentTime;
+    video.playbackRate = 1;
+  };
+
+  // Continuous correction. Small error → nudge playbackRate so the video
+  // catches up without a seek (inaudible since video is muted). Large
+  // error → hard seek.
+  const softSync = () => {
+    if (!ready()) return;
+    const err = player.currentTime - video.currentTime;  // >0 if video behind
+    const absErr = Math.abs(err);
+    if (absErr > HARD_SEEK_THRESHOLD) {
+      video.currentTime = player.currentTime;
+      video.playbackRate = 1;
+      return;
+    }
+    if (absErr < DEAD_ZONE) {
+      if (video.playbackRate !== 1) video.playbackRate = 1;
+      return;
+    }
+    const delta = Math.max(-MAX_RATE_DELTA,
+                  Math.min( MAX_RATE_DELTA, err * PROP_GAIN));
+    video.playbackRate = 1 + delta;
+  };
+
+  // Start/stop + sync in lockstep with the audio master. Sync BEFORE play()
+  // so the video doesn't briefly play from its stale position.
+  const onPlay = () => {
+    hardSync();
+    video.play().catch(()=>{});
+  };
+  player.addEventListener('play',    onPlay);
+  player.addEventListener('playing', onPlay);
+  player.addEventListener('pause',   () => { video.pause(); video.playbackRate = 1; });
+  player.addEventListener('ended',   () => { video.pause(); video.playbackRate = 1; });
+  // maybeSkipNg() mutates player.currentTime → dispatches 'seeked'.
+  // Do a hard seek immediately and a follow-up check after the video
+  // decoder has had a moment to land on the new keyframe.
+  player.addEventListener('seeked', () => {
+    hardSync();
+    setTimeout(hardSync, 120);
+  });
+
+  const startDrift = () => {
+    if (syncTimer) return;
+    syncTimer = setInterval(() => { if (!player.paused) softSync(); }, SYNC_INTERVAL);
+  };
+  const stopDrift = () => {
+    if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+    video.playbackRate = 1;
+  };
+  player.addEventListener('play', startDrift);
+  player.addEventListener('playing', startDrift);
+  player.addEventListener('pause', stopDrift);
+  player.addEventListener('ended', stopDrift);
+
+  // Expose a small debug helper for in-browser testing.
+  window.__syncDebug = () => ({
+    audio: player.currentTime,
+    video: video.currentTime,
+    err: player.currentTime - video.currentTime,
+    rate: video.playbackRate,
+    paused: player.paused,
+  });
+}
+
+function refreshFromCutList(newCutList) {
+  cutList = newCutList;
+  allSegments = [];
+  (cutList.segments || []).forEach(s => { s._type = 'ok'; allSegments.push(s); });
+  (cutList.ng_segments || []).forEach(s => { s._type = 'ng'; allSegments.push(s); });
+  (cutList.silence_segments || []).forEach(s => { s._type = 'sil'; allSegments.push(s); });
+  allSegments.sort((a, b) => a.start - b.start);
+  renderStats();
+  renderSegments();
+  renderTimeline();
+  renderBottomInfo();
+  buildPlaybackIndex();
+}
+
+function renderStats() {
+  const s = cutList.summary;
+  const suspectCount = s.suspect_words || 0;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Segments</div><div class="stat-val">${s.total_segments}</div></div>
+    <div class="stat"><div class="stat-label">DEL</div><div class="stat-val" style="color:var(--ng)">${s.ng_segments}</div></div>
+    <div class="stat"><div class="stat-label">교정</div><div class="stat-val" style="color:var(--fix)">${s.text_corrections}</div></div>
+    <div class="stat"><div class="stat-label">의심 단어</div><div class="stat-val" style="color:var(--fix)">${suspectCount}</div></div>
+    <div class="stat"><div class="stat-label">Est. duration</div><div class="stat-val">${fmtDur(s.estimated_duration)}</div></div>
+  `;
+  document.getElementById('duration-info').textContent =
+    `${fmtDur(s.original_duration)} raw → ${fmtDur(s.estimated_duration)} edited`;
+}
+
+function renderTimeline() {
+  const total = cutList.summary.original_duration || 1;
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  allSegments.forEach((seg, i) => {
+    const left = (seg.start / total * 100);
+    const width = (seg.duration / total * 100);
+    const div = document.createElement('div');
+    div.className = 'tl-seg';
+    const status = seg.status || seg._type;
+    const colors = {OK:'var(--ok)',FIX:'var(--ok)',NG:'var(--ng)',SILENCE:'var(--sil)',ok:'var(--ok)',ng:'var(--ng)',sil:'var(--sil)'};
+    div.style.cssText = `left:${left}%;width:${Math.max(width,0.3)}%;background:${colors[status]||'var(--sil)'}`;
+    div.onclick = (e) => { e.stopPropagation(); selectSegment(i); };
+    tl.appendChild(div);
+  });
+  // Playback cursor
+  const cursor = document.createElement('div');
+  cursor.className = 'tl-cursor';
+  cursor.id = 'tl-cursor';
+  cursor.style.left = '0%';
+  tl.appendChild(cursor);
+
+  // Background click → seek to that time (not a specific segment)
+  tl.onclick = (e) => {
+    if (!player || !player.duration) return;
+    const rect = tl.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    player.currentTime = ratio * (cutList.summary.original_duration || player.duration);
+  };
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderCorrectedText(seg) {
+  let html = escapeHtml(seg.text || '');
+  if (seg.corrections && seg.corrections.length) {
+    seg.corrections.forEach(c => {
+      const fixed = escapeHtml(c.fixed || '');
+      if (fixed) html = html.replace(fixed, `<ins>${fixed}</ins>`);
+    });
+  }
+  return html;
+}
+
+function renderOriginalText(seg) {
+  let html = escapeHtml(seg.original_text || seg.text || '');
+  if (seg.corrections && seg.corrections.length) {
+    seg.corrections.forEach(c => {
+      const orig = escapeHtml(c.original || '');
+      if (orig) html = html.replace(orig, `<del>${orig}</del>`);
+    });
+  }
+  return html;
+}
+
+function renderWordsWithSuspect(seg) {
+  // Word-level rendering: suspect words get .sus-word, reprocessed words get .rep-word.
+  const words = seg.words || [];
+  const suspect = new Set(seg.suspect_word_indices || []);
+  const reprocessed = new Set(seg.reprocessed_word_indices || []);
+  if (!words.length) return escapeHtml(seg.text || seg.original_text || '');
+  return words.map((w, i) => {
+    const dur = (w.end - w.start).toFixed(2);
+    if (suspect.has(i)) {
+      return `<span class="sus-word" title="duration ${dur}s — possible hidden retake">${escapeHtml(w.word)}</span>`;
+    }
+    if (reprocessed.has(i)) {
+      return `<span class="rep-word" title="재처리됨 (${dur}s)">${escapeHtml(w.word)}</span>`;
+    }
+    return `<span>${escapeHtml(w.word)}</span>`;
+  }).join(' ');
+}
+
+function renderSegments() {
+  const list = document.getElementById('seg-list');
+  list.innerHTML = '';
+  allSegments.forEach((seg, i) => {
+    const status = seg.status || (seg._type === 'ng' ? 'NG' : seg._type === 'sil' ? 'SILENCE' : 'OK');
+    const isNg = status === 'NG';
+    const isFix = status === 'FIX';
+    const isSil = status === 'SILENCE';
+    const hasCutRanges = (seg.cut_ranges && seg.cut_ranges.length > 0);
+    // EDIT covers two user-driven cases: a fully NG segment toggled by hand,
+    // or an OK/FIX segment with one or more cut_ranges (sub-segment slices).
+    const isManualCut = (isNg && seg.reason === 'manual') || (!isNg && hasCutRanges);
+    const hasCorrections = isFix && seg.corrections && seg.corrections.length;
+
+    const suspectIndices = seg.suspect_word_indices || [];
+    const hasSuspect = !isSil && suspectIndices.length > 0;
+    const reprocessedIndices = seg.reprocessed_word_indices || [];
+    const hasReprocessed = !isSil && reprocessedIndices.length > 0;
+
+    const row = document.createElement('div');
+    row.className = 'seg-row';
+    row.dataset.segIdx = i;
+    if (i === selectedIdx) row.classList.add('active');
+    if (i === currentPlayingIdx) row.classList.add('playing');
+    if (hasSuspect && !isNg) row.classList.add('has-sus');
+    if (hasReprocessed && !isNg) row.classList.add('has-rep');
+    if (i === editingIdx) row.classList.add('editing');
+    row.onclick = () => selectSegment(i);
+
+    // FIX is visually OK (only inline ins/del highlights mark corrections)
+    const barColor = isManualCut ? 'var(--accent)'
+                   : isNg ? 'var(--ng)'
+                   : isSil ? 'var(--sil)' : 'var(--ok)';
+    const pillClass = isManualCut ? 'pill-edit'
+                    : isNg ? 'pill-ng'
+                    : isSil ? 'pill-sil' : 'pill-ok';
+    const pillLabel = isManualCut ? 'EDIT'
+                    : isNg ? 'DEL'
+                    : isSil ? 'SIL' : 'OK';
+
+    let textHtml = '';
+    if (isSil) {
+      textHtml = `<span style="color:var(--fg3)">silence (${seg.duration.toFixed(1)}s → 0.3s)</span>`;
+    } else if (hasCorrections && !seg._showOriginal) {
+      textHtml = renderCorrectedText(seg);
+    } else if (hasCorrections && seg._showOriginal) {
+      textHtml = renderOriginalText(seg);
+    } else if (hasSuspect || hasReprocessed) {
+      textHtml = renderWordsWithSuspect(seg);
+    } else {
+      textHtml = escapeHtml(seg.text || seg.original_text || '');
+    }
+
+    const susBadge = (hasSuspect && !isNg)
+      ? `<span class="sus-badge" title="${suspectIndices.length} suspect word(s)">⚠ ${suspectIndices.length}</span>`
+      : '';
+    const repBadge = (hasReprocessed && !isNg)
+      ? `<span class="rep-badge" title="${reprocessedIndices.length}개 단어 재처리됨">✦ ${reprocessedIndices.length}</span>`
+      : '';
+
+    let actions = '';
+    if (hasCorrections) {
+      const toggleLabel = seg._showOriginal ? '교정본' : '원본';
+      const toggleActive = seg._showOriginal ? ' active' : '';
+      actions += `<button class="seg-btn seg-btn-toggle${toggleActive}" onclick="event.stopPropagation();toggleOriginal(${i})">${toggleLabel}</button>`;
+    }
+    if (!isSil && (seg.words && seg.words.length > 0)) {
+      const editActive = (i === editingIdx) ? ' active' : '';
+      actions += `<button class="seg-btn seg-btn-edit${editActive}" onclick="event.stopPropagation();openEditor(${i})">편집</button>`;
+    }
+    if (isNg) {
+      actions += `<button class="seg-btn seg-btn-ok" onclick="event.stopPropagation();toggleStatus(${i},'OK')">OK</button>`;
+    } else if (!isSil) {
+      // Merge button: absorb this segment into the previous displayed one.
+      // Disabled when i===0 (no previous). Previous NG rejection is
+      // handled server-side since the displayed list already filters NG.
+      const canMerge = i > 0;
+      actions += `<button class="seg-btn seg-btn-merge" ${canMerge ? '' : 'disabled'} title="앞 문장과 합치기" onclick="event.stopPropagation();handleMerge(${i})">↑ 합치기</button>`;
+      actions += `<button class="seg-btn seg-btn-ng" onclick="event.stopPropagation();toggleStatus(${i},'NG')">DEL</button>`;
+    }
+
+    // Use effective_start in the displayed timestamp when available
+    const displayStart = (seg.effective_start != null) ? seg.effective_start : seg.start;
+
+    row.innerHTML = `
+      <div class="seg-bar" style="background:${barColor}"></div>
+      <div class="seg-body">
+        <span class="pill ${pillClass}">${pillLabel}</span>
+        ${susBadge}${repBadge}
+        <span class="seg-time">${fmtTime(displayStart)} ~ ${fmtTime(seg.end)}</span>
+        <span class="seg-text ${isNg ? 'ng-dim' : ''}">${textHtml}</span>
+        <span class="seg-dur">${fmtDur(seg.duration)}</span>
+        <div class="seg-actions">${actions}</div>
+      </div>
+    `;
+    list.appendChild(row);
+
+    if (i === editingIdx) {
+      list.appendChild(buildEditorPanel(seg, i));
+    }
+  });
+  // After re-rendering, restore the slicing mask if one is active
+  if (editingIdx >= 0 && editingMaskT1 != null && editingMaskT2 != null) {
+    drawCutMask();
+  }
+}
+
+function buildEditorPanel(seg, segIdx) {
+  const words = seg.words || [];
+  const suspect = new Set(seg.suspect_word_indices || []);
+  const reprocessed = new Set(seg.reprocessed_word_indices || []);
+  const editor = document.createElement('div');
+  editor.className = 'seg-editor';
+  editor.onclick = (e) => e.stopPropagation();
+
+  let trackInnerHtml = '';
+  let segStart = seg.start;
+  let segEnd = seg.end;
+  if (words.length) {
+    segStart = words[0].start;
+    segEnd = words[words.length - 1].end;
+    const totalDur = Math.max(segEnd - segStart, 0.001);
+
+    // Group consecutive indices into ranges helper
+    function toRanges(indices) {
+      if (!indices.length) return [];
+      const sorted = indices.slice().sort((a, b) => a - b);
+      const ranges = [];
+      let a = sorted[0], prev = sorted[0];
+      for (let k = 1; k < sorted.length; k++) {
+        if (sorted[k] === prev + 1) { prev = sorted[k]; }
+        else { ranges.push([a, prev]); a = prev = sorted[k]; }
+      }
+      ranges.push([a, prev]);
+      return ranges;
+    }
+
+    const susHtml = toRanges(seg.suspect_word_indices || []).map(([a, b]) => {
+      const t1 = words[a].start;
+      const t2 = words[b].end;
+      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
+      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
+      const dur = (t2 - t1).toFixed(2);
+      return `<div class="sus-region" style="left:${left}%;width:${width}%">
+                <span class="sus-region-label">⚠ ${dur}s</span>
+              </div>`;
+    }).join('');
+
+    const repHtml = toRanges(seg.reprocessed_word_indices || []).map(([a, b]) => {
+      const t1 = words[a].start;
+      const t2 = words[b].end;
+      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
+      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
+      const dur = (t2 - t1).toFixed(2);
+      return `<div class="rep-region" style="left:${left}%;width:${width}%">
+                <span class="rep-region-label">✦ ${dur}s</span>
+              </div>`;
+    }).join('');
+
+    // Persisted cut_ranges from previous edits
+    const cutHtml = (seg.cut_ranges || []).map(([cs, ce]) => {
+      const t1 = Math.max(cs, segStart);
+      const t2 = Math.min(ce, segEnd);
+      if (t2 <= t1) return '';
+      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
+      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
+      const dur = (t2 - t1).toFixed(2);
+      return `<div class="cut-region" style="left:${left}%;width:${width}%">
+                <span class="cut-region-label">✂ ${dur}s</span>
+              </div>`;
+    }).join('');
+
+    trackInnerHtml = susHtml + repHtml + cutHtml;
+  }
+
+  const hasMask = editingMaskT1 != null && editingMaskT2 != null
+    && (editingMaskT2 - editingMaskT1) > 1e-3;
+  const totalDurStr = (segEnd - segStart).toFixed(2);
+
+  // Padding controls — only for OK/FIX segments (those have cut_start/cut_end).
+  let paddingHtml = '';
+  if (seg.cut_start != null && seg.cut_end != null) {
+    const effStart = (seg.effective_start != null) ? seg.effective_start : seg.start;
+    const headMs = Math.max(0, Math.round((effStart - seg.cut_start) * 1000));
+    const tailMs = Math.max(0, Math.round((seg.cut_end - seg.end) * 1000));
+    const headExtra = Math.round((seg.head_extra || 0) * 1000);
+    const tailExtra = Math.round((seg.tail_extra || 0) * 1000);
+    const headExtraStr = headExtra > 0 ? ` (+${headExtra})` : '';
+    const tailExtraStr = tailExtra > 0 ? ` (+${tailExtra})` : '';
+    const hasExtras = headExtra > 0 || tailExtra > 0;
+    paddingHtml = `
+      <div class="editor-row">
+        <div class="editor-label">Padding 조정 (50ms 단위, 실제 적용된 값 표시)</div>
+        <div class="padding-controls">
+          <div class="padding-control">
+            <span class="pad-side-label">머리</span>
+            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('head',-0.05)">−</button>
+            <span class="pad-value">${headMs}ms${headExtraStr}</span>
+            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('head',0.05)">+</button>
+          </div>
+          <div class="padding-control">
+            <span class="pad-side-label">꼬리</span>
+            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('tail',-0.05)">−</button>
+            <span class="pad-value">${tailMs}ms${tailExtraStr}</span>
+            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('tail',0.05)">+</button>
+          </div>
+          <button class="btn-pad-reset" ${hasExtras ? '' : 'disabled'} onclick="event.stopPropagation();resetPadding()">초기화</button>
+        </div>
+      </div>
+    `;
+  }
+
+  editor.innerHTML = `
+    <div class="editor-row">
+      <div class="editor-label">바 위에서 마우스를 드래그해 <strong style="color:var(--ng)">잘라낼 시간 구간</strong>을 그리세요 (주황 = 의심 영역, 빨강 = 잘릴 영역)</div>
+      <div class="word-bar" onpointerdown="onWordBarPointerDown(event)">
+        <div class="word-bar-track">${trackInnerHtml}</div>
+      </div>
+      <div class="word-bar-axis">
+        <span>${segStart.toFixed(2)}s</span>
+        <span>${totalDurStr}s 길이</span>
+        <span>${segEnd.toFixed(2)}s</span>
+      </div>
+    </div>
+    <div class="editor-row">
+      <div class="editor-label">텍스트 수정</div>
+      <textarea class="edit-textarea" oninput="updateEditTextDraft(this.value)" onclick="event.stopPropagation()">${escapeHtml(editingTextDraft)}</textarea>
+    </div>
+    ${paddingHtml}
+    <div class="editor-actions">
+      <button class="btn-preview" onclick="event.stopPropagation();playPreviewWithCut()">잘린 결과 미리듣기</button>
+      <button class="btn-cut" ${hasMask ? '' : 'disabled'} onclick="event.stopPropagation();applyCutRange()">✂ 이 구간 잘라내기</button>
+      <button class="btn-save" onclick="event.stopPropagation();applyTextEdit()">텍스트 저장</button>
+      <button onclick="event.stopPropagation();closeEditor()">취소</button>
+    </div>
+  `;
+  return editor;
+}
+
+function openEditor(i) {
+  if (editingIdx === i) {
+    closeEditor();
+    return;
+  }
+  editingIdx = i;
+  editingMaskT1 = null;
+  editingMaskT2 = null;
+  const seg = allSegments[i];
+  editingTextDraft = seg.text || seg.original_text || '';
+  if (seg.corrections && seg.corrections.length && seg.corrections[0].fixed) {
+    editingTextDraft = seg.corrections[0].fixed;
+  }
+  renderSegments();
+}
+
+function closeEditor() {
+  editingIdx = -1;
+  editingMaskT1 = null;
+  editingMaskT2 = null;
+  editingTextDraft = '';
+  cancelRenderedPreview();
+  renderSegments();
+}
+
+// ── Time-range slicing on the word bar ─────────────────────────────
+let isSlicing = false;
+let sliceAnchorTime = 0;
+let sliceSegStart = 0;
+let sliceSegEnd = 0;
+let sliceBarRect = null;
+
+function onWordBarPointerDown(event) {
+  if (editingIdx < 0) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const seg = allSegments[editingIdx];
+  const words = seg.words || [];
+  if (!words.length) return;
+
+  sliceSegStart = words[0].start;
+  sliceSegEnd = words[words.length - 1].end;
+
+  const barEl = event.currentTarget;
+  sliceBarRect = barEl.getBoundingClientRect();
+  const t = pixelToTime(event.clientX);
+  sliceAnchorTime = t;
+  editingMaskT1 = t;
+  editingMaskT2 = t;
+  isSlicing = true;
+
+  try { barEl.setPointerCapture(event.pointerId); } catch (_) {}
+
+  drawCutMask();
+
+  const onMove = (e) => {
+    if (!isSlicing) return;
+    const cur = pixelToTime(e.clientX);
+    editingMaskT1 = Math.min(sliceAnchorTime, cur);
+    editingMaskT2 = Math.max(sliceAnchorTime, cur);
+    drawCutMask();
+  };
+  const onUp = (e) => {
+    if (!isSlicing) return;
+    isSlicing = false;
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    try { barEl.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  document.addEventListener('pointermove', onMove);
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+}
+
+function pixelToTime(clientX) {
+  if (!sliceBarRect) return sliceSegStart;
+  const ratio = (clientX - sliceBarRect.left) / sliceBarRect.width;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  return sliceSegStart + clamped * (sliceSegEnd - sliceSegStart);
+}
+
+function drawCutMask() {
+  const editorEl = document.querySelector('.seg-editor');
+  if (!editorEl) return;
+  const barEl = editorEl.querySelector('.word-bar');
+  if (!barEl) return;
+  if (editingMaskT1 == null || editingMaskT2 == null) {
+    const m = barEl.querySelector('.cut-mask');
+    if (m) m.remove();
+    refreshEditorButtons();
+    return;
+  }
+
+  let mask = barEl.querySelector('.cut-mask');
+  if (!mask) {
+    mask = document.createElement('div');
+    mask.className = 'cut-mask';
+    mask.innerHTML = `
+      <span class="cut-mask-time left"></span>
+      <span class="cut-mask-label">✂ 잘라낼 구간</span>
+      <span class="cut-mask-time right"></span>
+    `;
+    barEl.appendChild(mask);
+  }
+
+  const seg = allSegments[editingIdx];
+  const words = seg.words || [];
+  const segStart = words.length ? words[0].start : seg.start;
+  const segEnd = words.length ? words[words.length - 1].end : seg.end;
+  const totalDur = Math.max(segEnd - segStart, 0.001);
+  const t1 = editingMaskT1, t2 = editingMaskT2;
+  const leftPct = ((t1 - segStart) / totalDur) * 100;
+  const widthPct = ((t2 - t1) / totalDur) * 100;
+  mask.style.left = leftPct.toFixed(3) + '%';
+  mask.style.width = widthPct.toFixed(3) + '%';
+  mask.querySelector('.cut-mask-time.left').textContent = t1.toFixed(2) + 's';
+  mask.querySelector('.cut-mask-time.right').textContent = t2.toFixed(2) + 's';
+
+  refreshEditorButtons();
+}
+
+function refreshEditorButtons() {
+  const editorEl = document.querySelector('.seg-editor');
+  if (!editorEl) return;
+  const hasMask = editingMaskT1 != null && editingMaskT2 != null
+    && (editingMaskT2 - editingMaskT1) > 1e-3;
+  const cutBtn = editorEl.querySelector('.btn-cut');
+  if (cutBtn) cutBtn.disabled = !hasMask;
+}
+
+function updateEditorPlayhead() {
+  if (editingIdx < 0 || !player) return;
+  const editorEl = document.querySelector('.seg-editor');
+  if (!editorEl) return;
+  const seg = allSegments[editingIdx];
+  const words = seg.words || [];
+  if (!words.length) return;
+  const segStart = words[0].start;
+  const segEnd = words[words.length - 1].end;
+  const t = player.currentTime;
+
+  const barEl = editorEl.querySelector('.word-bar');
+  if (!barEl) return;
+  let playhead = barEl.querySelector('.word-bar-playhead');
+  if (t < segStart - 0.05 || t > segEnd + 0.05) {
+    if (playhead) playhead.style.display = 'none';
+    return;
+  }
+  if (!playhead) {
+    playhead = document.createElement('div');
+    playhead.className = 'word-bar-playhead';
+    barEl.appendChild(playhead);
+  }
+  playhead.style.display = '';
+  const totalDur = Math.max(segEnd - segStart, 0.001);
+  const ratio = Math.max(0, Math.min(1, (t - segStart) / totalDur));
+  playhead.style.left = (ratio * 100).toFixed(3) + '%';
+}
+
+function updateEditTextDraft(value) {
+  editingTextDraft = value;
+}
+
+async function applyCutRange() {
+  if (editingIdx < 0) return;
+  if (editingMaskT1 == null || editingMaskT2 == null) return;
+  if (editingMaskT2 <= editingMaskT1 + 1e-3) return;
+  const seg = allSegments[editingIdx];
+
+  const resp = await fetch('/api/excise-time-range', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      start: seg.start,
+      t_start: editingMaskT1,
+      t_end: editingMaskT2,
+      reason: 'manual',
+    }),
+  });
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    closeEditor();
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn();
+  } else {
+    alert('컷 적용 실패: ' + (result.error || 'unknown'));
+  }
+}
+
+async function adjustPadding(side, delta) {
+  if (editingIdx < 0) return;
+  const seg = allSegments[editingIdx];
+  if (seg.cut_start == null) return;
+  const resp = await fetch('/api/adjust-padding', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: seg.start, action: 'adjust', side, delta}),
+  });
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn();
+  } else {
+    alert('Padding 조정 실패: ' + (result.error || 'unknown'));
+  }
+}
+
+async function resetPadding() {
+  if (editingIdx < 0) return;
+  const seg = allSegments[editingIdx];
+  if (seg.cut_start == null) return;
+  const resp = await fetch('/api/adjust-padding', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: seg.start, action: 'reset'}),
+  });
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn();
+  } else {
+    alert('Padding 초기화 실패: ' + (result.error || 'unknown'));
+  }
+}
+
+async function applyTextEdit() {
+  if (editingIdx < 0) return;
+  const seg = allSegments[editingIdx];
+  const original = seg.text || seg.original_text || '';
+  if (editingTextDraft === original) {
+    closeEditor();
+    return;
+  }
+  const corrections = editingTextDraft.trim()
+    ? [{original, fixed: editingTextDraft}]
+    : [];
+  const resp = await fetch('/api/update-segment', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      start: seg.start,
+      corrected_text: editingTextDraft,
+      corrections: corrections,
+    }),
+  });
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    closeEditor();
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn();
+  } else {
+    alert('텍스트 저장 실패: ' + (result.error || 'unknown'));
+  }
+}
+
+// ── Chunked preview playback (RAF-driven for smooth jumps) ──────────
+let previewPlayback = null;  // {chunks, chunkIdx, raf, restoreEdited}
+
+function computePreviewChunks(words, seg) {
+  // Build [start, end] chunks for preview playback. Mirrors the backend
+  // expand_cut_range_chunks logic so the preview matches the final ffmpeg
+  // output bit-for-bit. Handles persisted cut_ranges + the in-progress
+  // slicing mask in one pass.
+  const segStart = words[0].start;
+  const segEnd = words[words.length - 1].end;
+
+  const all = [];
+  for (const [a, b] of (seg && seg.cut_ranges) || []) {
+    all.push([a, b]);
+  }
+  if (editingMaskT1 != null && editingMaskT2 != null
+      && editingMaskT2 > editingMaskT1 + 1e-3) {
+    all.push([editingMaskT1, editingMaskT2]);
+  }
+  if (!all.length) return [[segStart, segEnd]];
+
+  // Clamp + sort + merge
+  const clipped = all.map(([a, b]) => [Math.max(a, segStart), Math.min(b, segEnd)])
+                     .filter(([a, b]) => b > a + 1e-4)
+                     .sort((x, y) => x[0] - y[0]);
+  if (!clipped.length) return [[segStart, segEnd]];
+  const merged = [clipped[0].slice()];
+  for (let i = 1; i < clipped.length; i++) {
+    const last = merged[merged.length - 1];
+    const cur = clipped[i];
+    if (cur[0] <= last[1] + 1e-3) last[1] = Math.max(last[1], cur[1]);
+    else merged.push(cur.slice());
+  }
+
+  // Complement of merged within [segStart, segEnd]
+  const chunks = [];
+  let cursor = segStart;
+  for (const [cs, ce] of merged) {
+    if (cs > cursor + 1e-3) chunks.push([cursor, cs]);
+    cursor = Math.max(cursor, ce);
+  }
+  if (cursor < segEnd - 1e-3) chunks.push([cursor, segEnd]);
+  return chunks;
+}
+
+function startChunkedPlayback(chunks) {
+  cancelPreviewPlayback();
+  if (!player || !chunks.length) return;
+
+  // Detach single-segment stopper from playSelectedSegment if present
+  if (segmentBoundedStopper) {
+    player.removeEventListener('timeupdate', segmentBoundedStopper);
+    segmentBoundedStopper = null;
+  }
+
+  const wasEdited = editedPlaybackMode;
+  editedPlaybackMode = false;
+
+  previewPlayback = {
+    chunks: chunks,
+    chunkIdx: 0,
+    raf: 0,
+    restoreEdited: wasEdited,
+  };
+
+  player.currentTime = chunks[0][0];
+  const p = player.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
+
+  const tick = () => {
+    if (!previewPlayback) return;
+    if (player.paused) {
+      // User paused (or finished) — release preview state
+      cancelPreviewPlayback();
+      return;
+    }
+    const cur = previewPlayback;
+    const [, chunkEnd] = cur.chunks[cur.chunkIdx];
+    if (player.currentTime >= chunkEnd) {
+      cur.chunkIdx++;
+      if (cur.chunkIdx >= cur.chunks.length) {
+        player.pause();
+        cancelPreviewPlayback();
+        return;
+      }
+      player.currentTime = cur.chunks[cur.chunkIdx][0];
+    }
+    cur.raf = requestAnimationFrame(tick);
+  };
+  previewPlayback.raf = requestAnimationFrame(tick);
+}
+
+function cancelPreviewPlayback() {
+  if (!previewPlayback) return;
+  if (previewPlayback.raf) cancelAnimationFrame(previewPlayback.raf);
+  editedPlaybackMode = previewPlayback.restoreEdited;
+  previewPlayback = null;
+}
+
+// ── Pre-rendered preview playback ─────────────────────────────────
+// Server renders the exact chunk list via ffmpeg atrim+concat so there's
+// no browser seek jitter or keyframe rounding. Plays through a separate
+// Audio element so the main review player keeps its state untouched.
+let previewAudio = null;
+let previewObjectUrl = null;
+
+function cancelRenderedPreview() {
+  if (previewAudio) {
+    try { previewAudio.pause(); } catch (_) {}
+    previewAudio.src = '';
+    previewAudio = null;
+  }
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+}
+
+async function playPreviewWithCut() {
+  if (editingIdx < 0) return;
+  const seg = allSegments[editingIdx];
+  const words = seg.words || [];
+  if (!words.length) return;
+  const chunks = computePreviewChunks(words, seg);
+  if (!chunks.length) return;
+
+  if (player && !player.paused) {
+    try { player.pause(); } catch (_) {}
+  }
+  cancelRenderedPreview();
+  cancelPreviewPlayback();
+
+  const btn = document.querySelector('.seg-editor .btn-preview');
+  const originalLabel = btn ? btn.textContent : '잘린 결과 미리듣기';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '렌더 중…';
+  }
+
+  try {
+    const t0 = performance.now();
+    const resp = await fetch('/api/preview-chunks', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({chunks}),
+    });
+    if (!resp.ok) {
+      let err = {};
+      try { err = await resp.json(); } catch (_) {}
+      throw new Error(err.error || 'render failed');
+    }
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    previewObjectUrl = url;
+    const dt = Math.round(performance.now() - t0);
+
+    previewAudio = new Audio(url);
+    const cleanup = () => {
+      cancelRenderedPreview();
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+      }
+    };
+    previewAudio.addEventListener('ended', cleanup);
+    previewAudio.addEventListener('error', cleanup);
+    await previewAudio.play();
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = `▶ 재생 중 (${dt}ms 렌더)`;
+    }
+  } catch (e) {
+    cancelRenderedPreview();
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+    }
+    alert('미리듣기 렌더 실패: ' + e.message);
+  }
+}
+
+function toggleOriginal(i) {
+  const seg = allSegments[i];
+  seg._showOriginal = !seg._showOriginal;
+  renderSegments();
+}
+
+function renderBottomInfo() {
+  const okSegs = allSegments.filter(s => s.status === 'OK' || s.status === 'FIX' || s._type === 'ok');
+  const ngSegs = allSegments.filter(s => s.status === 'NG' || s._type === 'ng');
+  const okTime = okSegs.reduce((a, c) => a + c.duration, 0);
+  const ngTime = ngSegs.reduce((a, c) => a + c.duration, 0);
+  document.getElementById('bottom-info').textContent =
+    `OK ${fmtDur(okTime)} / DEL ${fmtDur(ngTime)} / ${cutList.summary.text_corrections} 교정`;
+}
+
+// Display/analytics: where the speaker's real words begin (retake-aware).
+function segEffectiveStart(seg) {
+  return (seg.effective_start != null) ? seg.effective_start : seg.start;
+}
+
+// Playback: the conservative boundary that the ffmpeg export will cut at.
+// Single source of truth — what we play here is what ffmpeg cuts. cut_start
+// and cut_end are computed by segment_analyzer.generate_cut_list with
+// HEAD_PADDING/TAIL_PADDING and are already clamped against neighboring
+// NG/SILENCE ranges, so playback can be strict against them.
+function segPlaybackStart(seg) {
+  if (seg.cut_start != null) return seg.cut_start;
+  return segEffectiveStart(seg);
+}
+
+function segPlaybackEnd(seg) {
+  if (seg.cut_end != null) return seg.cut_end;
+  return seg.end;
+}
+
+function selectSegment(i) {
+  selectedIdx = i;
+  const seg = allSegments[i];
+  if (player) {
+    let target = segPlaybackStart(seg);
+    // Skip past any cut_range that begins right at the segment head
+    const cr = findCutRangeAt(target);
+    if (cr) target = cr[1];
+    player.currentTime = target;
+  }
+  // Class swap without full re-render
+  document.querySelectorAll('.seg-row.active').forEach(el => el.classList.remove('active'));
+  const el = document.querySelector(`[data-seg-idx="${i}"]`);
+  if (el) el.classList.add('active');
+}
+
+let segmentBoundedStopper = null;  // legacy fallback for non-chunked stoppers
+
+function playSelectedSegment() {
+  if (selectedIdx < 0 || !player) return;
+  const seg = allSegments[selectedIdx];
+  const chunks = buildSegmentPlayChunks(seg);
+  if (!chunks.length) return;
+  startChunkedPlayback(chunks);
+}
+
+async function toggleStatus(i, newStatus) {
+  const seg = allSegments[i];
+  const resp = await fetch('/api/update-segment', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: seg.start, status: newStatus}),
+  });
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn();
+  }
+}
+
+function recalcSummary() {
+  const s = cutList.summary;
+  s.ok_segments = cutList.segments.length;
+  s.ng_segments = cutList.ng_segments.length;
+  const totalOk = cutList.segments.reduce((a, c) => a + c.duration, 0);
+  const totalGaps = cutList.segments.slice(0, -1).reduce((a, c) => a + (c.gap_after || 0.3), 0);
+  s.estimated_duration = Math.round((totalOk + totalGaps) * 10) / 10;
+}
+
+// ── Sync highlight ──────────────────────────────────────────────────
+
+let allCutRanges = [];  // sorted [start, end] across every OK/FIX segment
+
+function buildPlaybackIndex() {
+  playbackIdxCache = [];
+  allCutRanges = [];
+  allSegments.forEach((s, i) => {
+    if (s._type === 'sil') return;
+    if (s.status === 'NG' || s._type === 'ng') return;
+    playbackIdxCache.push({
+      effStart: segPlaybackStart(s),
+      end: segPlaybackEnd(s),
+      listIdx: i,
+    });
+    for (const [cs, ce] of (s.cut_ranges || [])) {
+      allCutRanges.push([cs, ce]);
+    }
+  });
+  playbackIdxCache.sort((a, b) => a.effStart - b.effStart);
+  allCutRanges.sort((a, b) => a[0] - b[0]);
+}
+
+function findCutRangeAt(t) {
+  // Returns [start, end] of the cut_range containing t, or null.
+  for (const r of allCutRanges) {
+    if (r[0] > t) return null;       // sorted: no further candidates
+    if (r[1] > t + 1e-4) return r;
+  }
+  return null;
+}
+
+function buildSegmentPlayChunks(seg) {
+  // Expand a single segment into [start, end] sub-chunks for playback,
+  // removing the segment's cut_ranges. Cut-free segments yield one chunk.
+  // Uses the conservative cut_start/cut_end boundaries so the chunked
+  // preview matches ffmpeg's export byte-for-byte at the outer edges.
+  const cs = segPlaybackStart(seg);
+  const ce = segPlaybackEnd(seg);
+  const cuts = ((seg.cut_ranges || []).slice()).sort((a, b) => a[0] - b[0]);
+  const chunks = [];
+  let cursor = cs;
+  for (const [crs, cre] of cuts) {
+    const cstart = Math.max(crs, cs);
+    const cend = Math.min(cre, ce);
+    if (cend <= cursor + 1e-4) continue;
+    if (cstart > cursor + 1e-3) chunks.push([cursor, cstart]);
+    cursor = Math.max(cursor, cend);
+  }
+  if (cursor < ce - 1e-3) chunks.push([cursor, ce]);
+  if (!chunks.length) chunks.push([cs, ce]);
+  return chunks;
+}
+
+function findPlayingIdx(currentTime) {
+  // Binary search for rightmost entry with effStart <= currentTime
+  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart <= currentTime) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (best < 0) return -1;
+  const cand = playbackIdxCache[best];
+  if (currentTime < cand.end) return cand.listIdx;
+  return -1;
+}
+
+function nextOKStart(currentTime) {
+  // Leftmost entry whose effStart > currentTime
+  let lo = 0, hi = playbackIdxCache.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart > currentTime) {
+      found = mid;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return found < 0 ? null : playbackIdxCache[found].effStart;
+}
+
+function isInsideOkStrict(t) {
+  // Boolean "is t inside any OK zone" using strict `t < end`. Equivalent to
+  // findPlayingIdx(t) !== -1; kept as a separate helper so maybeSkipNg can
+  // read as a predicate without caring about the listIdx return value.
+  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart <= t) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (best < 0) return false;
+  return t < playbackIdxCache[best].end;
+}
+
+let playbackTickRaf = 0;
+
+function startPlaybackTick() {
+  if (playbackTickRaf) return;
+  const tick = () => {
+    if (!player || player.paused) {
+      playbackTickRaf = 0;
+      return;
+    }
+    maybeSkipNg();
+    playbackTickRaf = requestAnimationFrame(tick);
+  };
+  playbackTickRaf = requestAnimationFrame(tick);
+}
+
+// maybeSkipNg skips DEL regions during edited-mode playback. The outer
+// boundaries in playbackIdxCache are seg.cut_start / seg.cut_end from
+// generate_cut_list, which have HEAD_PADDING / TAIL_PADDING baked in and
+// are clamped against neighboring NG/SILENCE ranges server-side. That
+// means every chunk boundary already sits inside ~150-250ms of silence,
+// so seeks here are inaudible and no psychoacoustic deadband is needed.
+// The 1e-3 epsilon is pure numerical-noise protection — any real gap
+// we'd want to skip is orders of magnitude larger.
+function maybeSkipNg() {
+  if (!editedPlaybackMode || !player || player.paused) return;
+  const t = player.currentTime;
+
+  // 1) Inside an OK/FIX segment's cut_range — jump to its end.
+  const cr = findCutRangeAt(t);
+  if (cr) {
+    const now = Date.now();
+    if (now - lastJumpAt < 150) return;
+    if (cr[1] - t > 1e-3) {
+      player.currentTime = cr[1];
+      lastJumpAt = now;
+    }
+    return;
+  }
+
+  // 2) Outside any OK zone (NG / silence / past end) — jump to the next OK.
+  if (isInsideOkStrict(t)) return;
+
+  const now = Date.now();
+  if (now - lastJumpAt < 150) return;
+
+  const jumpTo = nextOKStart(t);
+  if (jumpTo == null) {
+    player.pause();
+    return;
+  }
+  if (jumpTo - t > 1e-3) {
+    player.currentTime = jumpTo;
+    lastJumpAt = now;
+  }
+}
+
+function toggleEditedMode() {
+  editedPlaybackMode = !editedPlaybackMode;
+  updateEditedModeBtn();
+  if (editedPlaybackMode) maybeSkipNg();
+}
+
+function updateEditedModeBtn() {
+  const btn = document.getElementById('edited-mode-btn');
+  if (!btn) return;
+  if (editedPlaybackMode) {
+    btn.textContent = '편집본 ON';
+    btn.style.background = 'var(--accent)';
+    btn.style.color = '#fff';
+    btn.style.borderColor = 'var(--accent)';
+  } else {
+    btn.textContent = '원본';
+    btn.style.background = '';
+    btn.style.color = '';
+    btn.style.borderColor = '';
+  }
+}
+
+function onTimeUpdate() {
+  // NG skip and editor playhead are checked on every fired event for snappy feedback
+  maybeSkipNg();
+  updateEditorPlayhead();
+  const now = performance.now();
+  if (now - lastSyncMs < SYNC_INTERVAL_MS) return;
+  lastSyncMs = now;
+  syncHighlight();
+  updateTimeDisplay();
+  updateCursor();
+}
+
+function syncHighlight() {
+  if (!player) return;
+  const t = player.currentTime;
+  const idx = findPlayingIdx(t);
+  if (idx === currentPlayingIdx) return;
+
+  const prev = currentPlayingIdx;
+  currentPlayingIdx = idx;
+
+  if (prev >= 0) {
+    const prevEl = document.querySelector(`[data-seg-idx="${prev}"]`);
+    if (prevEl) prevEl.classList.remove('playing');
+  }
+  if (idx >= 0) {
+    const nextEl = document.querySelector(`[data-seg-idx="${idx}"]`);
+    if (nextEl) {
+      nextEl.classList.add('playing');
+      maybeScrollIntoView(nextEl);
+    }
+  }
+}
+
+function maybeScrollIntoView(el) {
+  if (performance.now() < userScrollSuppressUntil) return;
+  const container = document.getElementById('right-col');
+  const elRect = el.getBoundingClientRect();
+  const cRect = container.getBoundingClientRect();
+  const margin = 60;
+  const visible = elRect.top >= cRect.top + margin && elRect.bottom <= cRect.bottom - margin;
+  if (visible) return;
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function updateTimeDisplay() {
+  if (!player) return;
+  const cur = player.currentTime || 0;
+  const tot = player.duration || cutList.summary.original_duration || 0;
+  document.getElementById('time-display').textContent = `${fmtTime(cur)} / ${fmtTime(tot)}`;
+}
+
+function updateCursor() {
+  if (!player) return;
+  const total = cutList.summary.original_duration || player.duration || 1;
+  const pct = Math.min(100, Math.max(0, (player.currentTime / total) * 100));
+  const c = document.getElementById('tl-cursor');
+  if (c) c.style.left = pct + '%';
+}
+
+// ── Export / confirm ────────────────────────────────────────────────
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(cutList, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'final_cuts.json';
+  a.click();
+}
+
+async function handleMerge(displayIdx) {
+  if (displayIdx <= 0) return;
+  const segs = (cutList && cutList.segments) || [];
+  const headSeg = segs[displayIdx - 1];
+  if (!headSeg) return;
+  const resp = await fetch('/api/merge', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: headSeg.start}),
+  });
+  const data = await resp.json();
+  if (!data.ok) {
+    alert('합치기 실패: ' + (data.error || 'unknown'));
+    return;
+  }
+  closeEditor();
+  refreshFromCutList(data.cut_list);
+  refreshUndoBtn();
+}
+
+async function handleUndo() {
+  const resp = await fetch('/api/undo', {method: 'POST'});
+  const result = await resp.json();
+  if (result.ok && result.cut_list) {
+    closeEditor();
+    refreshFromCutList(result.cut_list);
+    refreshUndoBtn(result.history_depth);
+  } else {
+    // Nothing to undo — visual feedback only
+    const btn = document.getElementById('undo-btn');
+    if (btn) {
+      btn.style.opacity = '0.4';
+      setTimeout(() => { btn.style.opacity = ''; }, 200);
+    }
+  }
+}
+
+async function refreshUndoBtn(knownDepth) {
+  let depth = knownDepth;
+  if (depth == null) {
+    try {
+      const r = await fetch('/api/history-status');
+      depth = (await r.json()).depth;
+    } catch (_) { depth = 0; }
+  }
+  const btn = document.getElementById('undo-btn');
+  if (!btn) return;
+  btn.disabled = !depth;
+  btn.textContent = depth ? `↶ 되돌리기 (${depth})` : '↶ 되돌리기';
+}
+
+async function confirmAndGenerate() {
+  const btn = document.querySelector('.btn-primary');
+  btn.textContent = '생성 중…';
+  btn.disabled = true;
+
+  const resp = await fetch('/api/confirm', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({segments: cutList.segments}),
+  });
+
+  const result = await resp.json();
+  if (result.ok) {
+    btn.textContent = '완료! 터미널 확인';
+    btn.style.background = 'var(--ok)';
+    btn.style.borderColor = 'var(--ok)';
+  }
+}
+
+function fmtTime(s) {
+  if (!isFinite(s)) return '0:00';
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function fmtDur(s) {
+  if (s < 60) return `${s.toFixed(1)}s`;
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}m ${sec}s`;
+}
+
+init();
+</script>
+</body>
+</html>
