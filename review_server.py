@@ -359,12 +359,14 @@ def merge_api():
     try:
         ok = segment_ops.merge_adjacent_segments(flat, idx)
     except Exception:
-        # Exception left flat_segments potentially mutated; keep the history
-        # snapshot so the user can undo. Surface the error to the caller.
+        # merge_adjacent_segments mutates only at the very end; any exception
+        # here happens before mutation, so the snapshot is a duplicate of the
+        # current state. Pop to avoid a phantom undo entry, then propagate.
+        if STATE["history"]:
+            STATE["history"].pop()
         raise
     if not ok:
-        # Rejection path: the helper returned without mutating, so the pushed
-        # snapshot is a no-op. Pop it to avoid a useless undo entry.
+        # Rejection path: helper returned without mutating.
         if STATE["history"]:
             STATE["history"].pop()
         return jsonify({"ok": False, "error": "Merge rejected"}), 400
