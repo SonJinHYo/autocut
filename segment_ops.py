@@ -303,8 +303,16 @@ def merge_adjacent_segments(segments: list, head_idx: int) -> bool:
     merged['text'] = (head_text + ' ' + tail_text).strip()
 
     # Status: FIX if either side is FIX, else OK
-    if head.get('status') == 'FIX' or tail.get('status') == 'FIX':
+    head_corrs = head.get('corrections') or []
+    tail_corrs = tail.get('corrections') or []
+    combined_corrs = list(head_corrs) + list(tail_corrs)
+
+    if head.get('status') == 'FIX' or tail.get('status') == 'FIX' or combined_corrs:
         merged['status'] = 'FIX'
+        merged['corrections'] = combined_corrs
+        head_corrected = (head.get('corrected_text') or head.get('text') or '').rstrip()
+        tail_corrected = (tail.get('corrected_text') or tail.get('text') or '').lstrip()
+        merged['corrected_text'] = (head_corrected + ' ' + tail_corrected).strip()
     else:
         merged['status'] = 'OK'
 

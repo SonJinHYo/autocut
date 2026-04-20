@@ -578,3 +578,46 @@ class TestMergeAdjacent:
         assert segment_ops.merge_adjacent_segments(segs, 0) is True
         assert len(segs) == 1
         assert segs[0]["text"] == "하나 둘"
+
+    def test_merge_ok_and_fix_combines_corrections(self):
+        segs = [
+            make_speech(["안녕"], 0.0, 1.0),
+            make_speech(["반갑습니다"], 1.0, 2.0, status="FIX",
+                        corrected_text="반갑습니다",
+                        corrections=[{"original": "반", "fixed": "밥"}]),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is True
+        assert len(segs) == 1
+        merged = segs[0]
+        assert merged["status"] == "FIX"
+        assert merged["corrections"] == [{"original": "반", "fixed": "밥"}]
+        assert merged["corrected_text"] == "안녕 반갑습니다"
+
+    def test_merge_two_fix_concats_corrections(self):
+        segs = [
+            make_speech(["가나"], 0.0, 1.0, status="FIX",
+                        corrected_text="가나",
+                        corrections=[{"original": "가", "fixed": "각"}]),
+            make_speech(["다라"], 1.0, 2.0, status="FIX",
+                        corrected_text="다라",
+                        corrections=[{"original": "다", "fixed": "닥"}]),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is True
+        assert len(segs) == 1
+        merged = segs[0]
+        assert merged["status"] == "FIX"
+        assert merged["corrections"] == [
+            {"original": "가", "fixed": "각"},
+            {"original": "다", "fixed": "닥"},
+        ]
+        assert merged["corrected_text"] == "가나 다라"
+
+    def test_merge_two_ok_has_no_corrections_fields(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0),
+            make_speech(["B"], 1.0, 2.0),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is True
+        merged = segs[0]
+        assert "corrections" not in merged or merged["corrections"] == []
+        assert "corrected_text" not in merged
