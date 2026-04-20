@@ -108,6 +108,7 @@ Response (실패):
 
 - **head에 `corrected_text` 있고 tail에는 없음** (또는 반대): 없는 쪽은 `text`로 대체해 결합.
 - **tail에 cut_ranges가 있음**: `_merge_cut_ranges`는 이미 정렬/머지 처리. 절대 시간이라 오프셋 보정 불필요.
+- **`cut_reasons`는 병합 시 제거됨(by design)**: coalescing 후 range↔reason 1:1 매핑이 깨지므로 carry하지 않는다. 현재 `cut_reasons`를 읽는 소비자는 없으므로 관찰 가능한 회귀 없음.
 - **병합 후 duration이 `SUBTITLE_MAX_DURATION`(5s)를 초과**: SRT 생성 시 `split_for_subtitles`가 자막용으로 쪼갬 — 세그먼트 자체는 길어도 무방.
 - **병합 후 `_char_count` 초과**: 위와 동일 (SRT 단계에서 처리).
 - **undo 후 재-undo**: 기존 history 스택 로직 그대로. 병합 전 스냅샷을 복원하면 원래 두 세그먼트로 돌아옴.
