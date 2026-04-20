@@ -346,19 +346,25 @@ def merge_api():
     seg_start = data.get("start")
 
     if STATE.get("flat_segments") is None:
-        return jsonify({"error": "No segments loaded"}), 400
+        return jsonify({"ok": False, "error": "No segments loaded"}), 400
     if seg_start is None:
-        return jsonify({"error": "Missing 'start'"}), 400
+        return jsonify({"ok": False, "error": "Missing 'start'"}), 400
 
     idx, seg = _find_segment_by_start(float(seg_start))
     if seg is None:
-        return jsonify({"error": "Segment not found"}), 404
+        return jsonify({"ok": False, "error": "Segment not found"}), 404
 
     _push_history()
     flat = STATE["flat_segments"]
-    ok = segment_ops.merge_adjacent_segments(flat, idx)
+    try:
+        ok = segment_ops.merge_adjacent_segments(flat, idx)
+    except Exception:
+        # Exception left flat_segments potentially mutated; keep the history
+        # snapshot so the user can undo. Surface the error to the caller.
+        raise
     if not ok:
-        # Roll back the history push since we didn't mutate
+        # Rejection path: the helper returned without mutating, so the pushed
+        # snapshot is a no-op. Pop it to avoid a useless undo entry.
         if STATE["history"]:
             STATE["history"].pop()
         return jsonify({"ok": False, "error": "Merge rejected"}), 400
