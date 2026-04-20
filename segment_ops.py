@@ -316,6 +316,18 @@ def merge_adjacent_segments(segments: list, head_idx: int) -> bool:
     else:
         merged['status'] = 'OK'
 
+    # gap_after: from tail (what comes after the merged unit)
+    if 'gap_after' in tail:
+        merged['gap_after'] = tail['gap_after']
+    elif 'gap_after' in head:
+        merged['gap_after'] = head['gap_after']
+
+    # Padding extras: head's head_extra, tail's tail_extra
+    if head.get('head_extra'):
+        merged['head_extra'] = head['head_extra']
+    if tail.get('tail_extra'):
+        merged['tail_extra'] = tail['tail_extra']
+
     # Replace head, delete tail and any intervening SILENCE (descending order)
     segments[head_idx] = merged
     for j in sorted(silence_indices + [tail_idx], reverse=True):

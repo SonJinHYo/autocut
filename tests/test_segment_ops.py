@@ -621,3 +621,31 @@ class TestMergeAdjacent:
         merged = segs[0]
         assert "corrections" not in merged or merged["corrections"] == []
         assert "corrected_text" not in merged
+
+    def test_merge_inherits_tail_gap_after(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0, gap_after=0.3),
+            make_speech(["B"], 1.0, 2.0, gap_after=0.8),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        assert segs[0]["gap_after"] == 0.8
+
+    def test_merge_preserves_head_extra_and_tail_extra(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0, head_extra=0.1, tail_extra=0.05),
+            make_speech(["B"], 1.0, 2.0, head_extra=0.2, tail_extra=0.15),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        merged = segs[0]
+        assert merged["head_extra"] == 0.1   # head의 값 유지
+        assert merged["tail_extra"] == 0.15  # tail의 값 유지
+
+    def test_merge_omits_extras_when_both_sides_lack_them(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0),
+            make_speech(["B"], 1.0, 2.0),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        merged = segs[0]
+        assert "head_extra" not in merged
+        assert "tail_extra" not in merged
