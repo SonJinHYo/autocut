@@ -708,25 +708,39 @@ Replace with:
     if (isNg) {
       actions += `<button class="seg-btn seg-btn-ok" onclick="event.stopPropagation();toggleStatus(${i},'OK')">OK</button>`;
     } else if (!isSil) {
-      // Merge button: absorb this segment into the previous displayed one.
-      // Disabled when i===0 (no previous). Previous NG rejection is
-      // handled server-side since the displayed list already filters NG.
-      const canMerge = i > 0;
-      actions += `<button class="seg-btn seg-btn-merge" ${canMerge ? '' : 'disabled'} title="앞 문장과 합치기" onclick="event.stopPropagation();handleMerge(${i})">↑ 합치기</button>`;
+      // Merge button: absorb this OK/FIX row into the previous OK/FIX row.
+      // Scan backward in the rendered list (allSegments) — skip SILENCE rows
+      // (server drops them), block on NG rows. Disabled when no predecessor.
+      let prevMergeableIdx = -1;
+      for (let j = i - 1; j >= 0; j--) {
+        const prev = allSegments[j];
+        const prevStatus = prev.status || (prev._type === 'ng' ? 'NG' : prev._type === 'sil' ? 'SILENCE' : 'OK');
+        if (prevStatus === 'SILENCE') continue;
+        if (prevStatus === 'NG') { prevMergeableIdx = -1; break; }
+        prevMergeableIdx = j;
+        break;
+      }
+      const canMerge = prevMergeableIdx >= 0;
+      actions += `<button class="seg-btn seg-btn-merge" ${canMerge ? '' : 'disabled'} title="앞 문장과 합치기" onclick="event.stopPropagation();handleMerge(${prevMergeableIdx})">↑ 합치기</button>`;
       actions += `<button class="seg-btn seg-btn-ng" onclick="event.stopPropagation();toggleStatus(${i},'NG')">DEL</button>`;
     }
 ```
 
+IMPORTANT: The button receives the HEAD's index (the resolved previous OK/FIX row in `allSegments`), not the tail's. `handleMerge` must look up the same list.
+
 - [ ] **Step 2: Add the `handleMerge` handler**
 
-Add this function in `static/review.html` just before `handleUndo` (around line 1820). It uses the same top-level `cutList` variable and the same `refreshFromCutList` / `refreshUndoBtn` helpers that `handleUndo` uses:
+Add this function in `static/review.html` just before `handleUndo` (around line 1820). It reuses the module-scoped `allSegments` (same scope as `cutList`) and the same `refreshFromCutList` / `refreshUndoBtn` helpers that `handleUndo` uses:
 
 ```javascript
-async function handleMerge(displayIdx) {
-  if (displayIdx <= 0) return;
-  const segs = (cutList && cutList.segments) || [];
-  const headSeg = segs[displayIdx - 1];
-  if (!headSeg) return;
+async function handleMerge(headIdx) {
+  // headIdx points into allSegments at the OK/FIX row to merge the caller
+  // into. The render loop already resolves which predecessor is mergeable
+  // (skipping SILENCE, blocking on NG), so here we just send its start.
+  if (headIdx < 0) return;
+  const all = allSegments || [];
+  const headSeg = all[headIdx];
+  if (!headSeg || headSeg.start == null) return;
   const resp = await fetch('/api/merge', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
