@@ -649,3 +649,28 @@ class TestMergeAdjacent:
         merged = segs[0]
         assert "head_extra" not in merged
         assert "tail_extra" not in merged
+
+    def test_merge_concatenates_cut_ranges(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0, cut_ranges=[[0.2, 0.4]]),
+            make_speech(["B"], 1.0, 2.0, cut_ranges=[[1.2, 1.5]]),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        assert segs[0]["cut_ranges"] == [[0.2, 0.4], [1.2, 1.5]]
+
+    def test_merge_normalizes_adjacent_cut_ranges(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0, cut_ranges=[[0.8, 1.0]]),
+            make_speech(["B"], 1.0, 2.0, cut_ranges=[[1.0, 1.3]]),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        # _merge_cut_ranges collapses touching ranges
+        assert segs[0]["cut_ranges"] == [[0.8, 1.3]]
+
+    def test_merge_omits_cut_ranges_when_none(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0),
+            make_speech(["B"], 1.0, 2.0),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        assert "cut_ranges" not in segs[0]

@@ -328,6 +328,12 @@ def merge_adjacent_segments(segments: list, head_idx: int) -> bool:
     if tail.get('tail_extra'):
         merged['tail_extra'] = tail['tail_extra']
 
+    # cut_ranges: concat + normalize. Absolute times, no offset needed.
+    head_ranges = head.get('cut_ranges') or []
+    tail_ranges = tail.get('cut_ranges') or []
+    if head_ranges or tail_ranges:
+        merged['cut_ranges'] = _merge_cut_ranges(head_ranges + tail_ranges)
+
     # Replace head, delete tail and any intervening SILENCE (descending order)
     segments[head_idx] = merged
     for j in sorted(silence_indices + [tail_idx], reverse=True):
