@@ -553,3 +553,28 @@ class TestMergeAdjacent:
         ]
         assert segment_ops.merge_adjacent_segments(segs, 0) is False
         assert len(segs) == 3
+
+    def test_merge_skips_silence_between(self):
+        segs = [
+            make_speech(["앞"], 0.0, 1.0),
+            make_silence(1.0, 1.8),
+            make_speech(["뒤"], 1.8, 2.5),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is True
+        assert len(segs) == 1
+        merged = segs[0]
+        assert merged["start"] == 0.0
+        assert merged["end"] == 2.5
+        assert merged["text"] == "앞 뒤"
+        assert [w["word"] for w in merged["words"]] == ["앞", "뒤"]
+
+    def test_merge_skips_multiple_silences(self):
+        segs = [
+            make_speech(["하나"], 0.0, 1.0),
+            make_silence(1.0, 1.5),
+            make_silence(1.5, 2.0),  # degenerate but possible
+            make_speech(["둘"], 2.0, 3.0),
+        ]
+        assert segment_ops.merge_adjacent_segments(segs, 0) is True
+        assert len(segs) == 1
+        assert segs[0]["text"] == "하나 둘"
