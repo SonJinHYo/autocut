@@ -674,3 +674,26 @@ class TestMergeAdjacent:
         ]
         segment_ops.merge_adjacent_segments(segs, 0)
         assert "cut_ranges" not in segs[0]
+
+    def test_merge_offsets_suspect_and_reprocessed_indices(self):
+        head = make_speech(["A", "B"], 0.0, 1.0,
+                           suspect_word_indices=[1],
+                           reprocessed_word_indices=[0])
+        tail = make_speech(["C", "D"], 1.0, 2.0,
+                           suspect_word_indices=[0],
+                           reprocessed_word_indices=[1])
+        segs = [head, tail]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        merged = segs[0]
+        # head has 2 words, so tail's indices shift by +2
+        assert merged["suspect_word_indices"] == [1, 2]
+        assert merged["reprocessed_word_indices"] == [0, 3]
+
+    def test_merge_omits_index_fields_when_absent(self):
+        segs = [
+            make_speech(["A"], 0.0, 1.0),
+            make_speech(["B"], 1.0, 2.0),
+        ]
+        segment_ops.merge_adjacent_segments(segs, 0)
+        assert "suspect_word_indices" not in segs[0]
+        assert "reprocessed_word_indices" not in segs[0]

@@ -334,6 +334,16 @@ def merge_adjacent_segments(segments: list, head_idx: int) -> bool:
     if head_ranges or tail_ranges:
         merged['cut_ranges'] = _merge_cut_ranges(head_ranges + tail_ranges)
 
+    # Word-index fields: shift tail indices by len(head.words)
+    head_word_count = len(head.get('words') or [])
+    for field in ('suspect_word_indices', 'reprocessed_word_indices'):
+        head_idx_list = head.get(field) or []
+        tail_idx_list = tail.get(field) or []
+        if head_idx_list or tail_idx_list:
+            merged[field] = list(head_idx_list) + [
+                i + head_word_count for i in tail_idx_list
+            ]
+
     # Replace head, delete tail and any intervening SILENCE (descending order)
     segments[head_idx] = merged
     for j in sorted(silence_indices + [tail_idx], reverse=True):
