@@ -940,10 +940,17 @@ function maybeFollowPlayhead(t) {
 }
 
 function syncCurrentPlaying() {
-  // Currently-playing index is tracked for state only — no visual highlight
-  // on the segment block (the playhead line is the sole "where we are" cue).
+  // While playing, the selected segment follows the playhead.
+  // While paused, the user's explicit click selection wins.
   const t = player.currentTime;
+  const prev = currentPlayingIdx;
   currentPlayingIdx = findPlayingIdx(t);
+  if (player.paused) return;
+  if (currentPlayingIdx < 0) return;    // playhead is in a NG/SIL gap — keep selection
+  if (currentPlayingIdx === prev) return;
+  if (currentPlayingIdx === selectedIdx) return;
+  // Use selectSegment so visual highlight + inspector both refresh.
+  selectSegment(currentPlayingIdx);
 }
 
 function updateTimeDisplay() {
