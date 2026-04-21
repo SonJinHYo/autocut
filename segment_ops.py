@@ -146,7 +146,14 @@ def adjust_padding(segments: list, idx: int, side: str, delta: float) -> bool:
 
     side: 'head' or 'tail'
     delta: float seconds (positive to extend, negative to shrink)
-    Result is clamped to >= 0 (can't go below the global default padding).
+
+    Extras are UNCLAMPED on the lower end — they can go arbitrarily
+    negative to trim into the actual word content (cut_start > eff_start
+    or cut_end < seg.end). Safety net: cut_start < cut_end must hold,
+    which segment_analyzer's neighbor clamping still enforces downstream.
+    A soft cap of -(seg.duration) prevents degenerate cases where the
+    trim would zero out the segment entirely.
+
     Only OK/FIX SPEECH segments accept the change.
     """
     if idx < 0 or idx >= len(segments):
@@ -159,8 +166,10 @@ def adjust_padding(segments: list, idx: int, side: str, delta: float) -> bool:
     if side not in ('head', 'tail'):
         return False
     key = f'{side}_extra'
-    new_val = max(0.0, seg.get(key, 0) + float(delta))
-    if new_val <= 1e-6:
+    seg_dur = max(0.1, float(seg.get('end', 0)) - float(seg.get('start', 0)))
+    min_val = -(seg_dur - 0.05)
+    new_val = max(min_val, seg.get(key, 0) + float(delta))
+    if abs(new_val) <= 1e-6:
         seg.pop(key, None)
     else:
         seg[key] = round(new_val, 3)

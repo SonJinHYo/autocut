@@ -303,6 +303,64 @@ def excise_time_range_api():
     return jsonify({"ok": True, "cut_list": new_cut_list})
 
 
+@app.route("/api/excise-global-range", methods=["POST"])
+def excise_global_range_api():
+    """Mark an arbitrary time range [t_start, t_end] as NG across every
+    SPEECH segment it intersects. Used by the timeline's free-slice drag
+    so the user can cut across segment boundaries in a single gesture.
+
+    Skips SILENCE and already-NG segments. Processes intersected segments
+    from highest index to lowest so per-segment splits don't shift the
+    indices we've yet to touch. A single history snapshot covers the whole
+    batch, so Undo reverses the full drag in one click.
+    """
+    data = request.json or {}
+    t_start = data.get("t_start")
+    t_end = data.get("t_end")
+    reason = data.get("reason", "manual")
+
+    if STATE.get("flat_segments") is None:
+        return jsonify({"error": "No segments loaded"}), 400
+    if t_start is None or t_end is None:
+        return jsonify({"error": "Missing t_start/t_end"}), 400
+    t_start = float(t_start)
+    t_end = float(t_end)
+    if t_end - t_start < 0.01:
+        return jsonify({"error": "Range too short"}), 400
+
+    flat = STATE["flat_segments"]
+    targets = []
+    for i, s in enumerate(flat):
+        if s.get("type") != "SPEECH":
+            continue
+        if s.get("status") == "NG":
+            continue
+        s_start = s.get("start", 0.0)
+        s_end = s.get("end", 0.0)
+        if s_end <= t_start or s_start >= t_end:
+            continue
+        cs = max(s_start, t_start)
+        ce = min(s_end, t_end)
+        if ce - cs < 0.01:
+            continue
+        targets.append((i, cs, ce))
+
+    if not targets:
+        return jsonify({"ok": False, "error": "No speech in range"}), 400
+
+    _push_history()
+    targets.sort(key=lambda t: -t[0])
+    for idx, cs, ce in targets:
+        try:
+            segment_ops.excise_time_range(flat, idx, cs, ce, reason=reason)
+        except (IndexError, ValueError) as e:
+            print(f"[excise-global] skipped idx={idx}: {e}")
+
+    new_cut_list = _rederive_cut_list()
+    return jsonify({"ok": True, "cut_list": new_cut_list,
+                    "affected": len(targets)})
+
+
 @app.route("/api/excise-word-range", methods=["POST"])
 def excise_word_range_api():
     """Mark a word range [word_start, word_end) of a segment as NG.

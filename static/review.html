@@ -6,376 +6,484 @@
 <title>AutoCut Review</title>
 <style>
 :root {
-  --bg: #fff; --bg2: #f5f5f0; --fg: #1a1a1a; --fg2: #666; --fg3: #999;
-  --border: rgba(0,0,0,0.1); --ok: #97C459; --ok-bg: #EAF3DE; --ok-fg: #27500A;
-  --ng: #E24B4A; --ng-bg: #FCEBEB; --ng-fg: #791F1F;
-  --fix: #EF9F27; --fix-bg: #FAEEDA; --fix-fg: #633806;
-  --sil: #888; --sil-bg: #eee; --sil-fg: #666;
-  --accent: #378ADD;
+  --bg: #1a1a1a; --bg2: #222; --bg3: #2a2a2a; --bg4: #333;
+  --fg: #e8e8e8; --fg2: #aaa; --fg3: #777; --fg4: #555;
+  --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.16);
+  --ok: #86C25B; --ok-bg: #1e2e12; --ok-fg: #b5e078;
+  --ng: #E24B4A; --ng-bg: #2e1010; --ng-fg: #f5a0a0;
+  --fix: #EFB027; --fix-bg: #2e2008; --fix-fg: #f5c870;
+  --sil: #444; --sil-bg: #202020; --sil-fg: #888;
+  --accent: #378ADD; --accent-soft: rgba(55,138,221,0.22);
+  --playhead: #ffca28;
 }
-@media(prefers-color-scheme:dark){:root{
-  --bg:#1a1a1a;--bg2:#252525;--fg:#e0e0e0;--fg2:#999;--fg3:#666;
-  --border:rgba(255,255,255,0.1);--ok-bg:#1a2e0a;--ok-fg:#b5e078;
-  --ng-bg:#2e0f0f;--ng-fg:#f5a0a0;--fix-bg:#2e1f08;--fix-fg:#f5c870;
-  --sil-bg:#333;--sil-fg:#999;
-}}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.5}
-.container{
-  max-width:1400px;margin:0 auto;padding:20px;
-  display:grid;grid-template-columns:440px 1fr;gap:24px;
-  height:100vh;
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,system-ui,"SF Pro","Pretendard",sans-serif;
+  background:var(--bg);color:var(--fg);line-height:1.4;font-size:13px;
+  user-select:none;-webkit-user-select:none;
 }
-.left-col{
-  position:sticky;top:20px;align-self:start;
-  max-height:calc(100vh - 40px);
-  display:flex;flex-direction:column;gap:12px;overflow:hidden;
-}
-.right-col{
-  max-height:calc(100vh - 40px);overflow-y:auto;padding-right:8px;
-}
-.header h1{font-size:16px;font-weight:500;word-break:break-all}
-.header .meta{font-size:12px;color:var(--fg2);margin-top:2px}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.stat{background:var(--bg2);border-radius:6px;padding:8px 10px}
-.stat-label{font-size:10px;color:var(--fg3);margin-bottom:2px}
-.stat-val{font-size:14px;font-weight:500}
-.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--fg2)}
-.legend span{display:flex;align-items:center;gap:4px}
-.ldot{width:8px;height:8px;border-radius:2px}
-.media-wrap{
-  position:relative;background:var(--bg2);border-radius:8px;overflow:hidden;
-  padding:14px 18px;
-  display:flex;flex-direction:column;align-items:stretch;gap:10px;
-  min-height:60px;
-}
-.media-controls{
-  display:flex;align-items:center;justify-content:center;gap:14px;min-height:50px;
-}
-.video-preview{
-  width:100%;aspect-ratio:16/9;background:#000;border-radius:6px;
-  display:block;object-fit:contain;
-}
-.play-pause-btn{
-  font-size:22px;width:50px;height:50px;border-radius:50%;
-  border:1px solid var(--border);background:var(--fg);color:var(--bg);
-  cursor:pointer;display:flex;align-items:center;justify-content:center;
-  font-weight:500;flex-shrink:0;padding:0;line-height:1;
-}
-.play-pause-btn:disabled{opacity:0.4;cursor:not-allowed}
-.play-pause-btn:hover:not(:disabled){opacity:0.85}
-.load-status{font-size:12px;color:var(--fg2);font-family:ui-monospace,monospace}
-.player-info{
-  display:flex;justify-content:space-between;align-items:center;
-  font-size:11px;color:var(--fg2);
-}
-.time-display{font-family:ui-monospace,monospace;font-size:12px;color:var(--fg2)}
-.play-seg-btn{
-  padding:5px 12px;border:1px solid var(--border);border-radius:6px;
-  background:var(--bg);color:var(--fg);cursor:pointer;font-size:11px;
-}
-.play-seg-btn:hover{background:var(--bg2)}
-.timeline{
-  position:relative;height:26px;border-radius:6px;overflow:hidden;
-  cursor:pointer;background:var(--bg2);
-}
-.tl-seg{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;transition:opacity .1s}
-.tl-seg:hover{opacity:.8}
-.tl-cursor{
-  position:absolute;top:0;bottom:0;width:2px;background:var(--accent);
-  pointer-events:none;box-shadow:0 0 4px var(--accent);
-  transition:left 0.1s linear;
-}
-.bottom-bar{
-  display:flex;justify-content:space-between;align-items:center;gap:8px;
-  padding-top:8px;border-top:1px solid var(--border);
-}
-.bottom-info{font-size:11px;color:var(--fg2);flex:1}
-.bottom-actions{display:flex;gap:6px}
-.btn{padding:7px 14px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer;font-size:12px}
-.btn:hover{background:var(--bg2)}
-.btn-primary{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:500}
-.btn-primary:hover{opacity:.9}
+button{font-family:inherit}
+.app{display:flex;flex-direction:column;height:100vh}
 
-.seg-list{display:flex;flex-direction:column;gap:4px}
-.seg-row{
-  display:flex;align-items:stretch;border:1px solid var(--border);
-  border-radius:6px;overflow:hidden;background:var(--bg);
-  transition:border-color .15s,box-shadow .15s,background .15s;
-  cursor:pointer;scroll-margin:100px;
+/* ── Topbar ───────────────────────────────────────────────────── */
+.topbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:12px;
+  padding:8px 14px;background:var(--bg2);border-bottom:1px solid var(--border);
+  font-size:12px;
 }
-.seg-row:hover{border-color:var(--accent)}
-.seg-row.active{border-color:var(--accent)}
-.seg-row.playing{
-  border-color:var(--accent);
-  box-shadow:0 0 0 2px var(--accent),0 4px 12px rgba(55,138,221,0.18);
-  background:color-mix(in srgb,var(--accent) 8%,var(--bg));
+.topbar .title{
+  font-weight:600;color:var(--fg);flex:0 0 auto;max-width:320px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.seg-bar{width:4px;flex-shrink:0}
-.seg-body{flex:1;padding:10px 12px;display:flex;align-items:flex-start;gap:10px;min-width:0}
-.pill{font-size:10px;padding:1px 8px;border-radius:10px;font-weight:600;flex-shrink:0;margin-top:3px}
-.pill-ok{background:var(--ok-bg);color:var(--ok-fg)}
-.pill-ng{background:var(--ng-bg);color:var(--ng-fg)}
-.pill-sil{background:var(--sil-bg);color:var(--sil-fg)}
-.pill-edit{background:color-mix(in srgb,var(--accent) 18%,var(--bg));color:var(--accent);border:1px solid var(--accent)}
-.seg-time{font-size:12px;font-family:ui-monospace,monospace;color:var(--fg2);min-width:96px;flex-shrink:0;margin-top:4px}
-.seg-text{font-size:14px;flex:1;min-width:0;line-height:1.6;word-break:break-word;white-space:normal}
-.seg-text del{color:var(--ng-fg);background:var(--ng-bg);text-decoration:line-through;padding:0 3px;border-radius:3px;opacity:.85}
-.seg-text ins{color:var(--fix-fg);background:var(--fix-bg);text-decoration:none;font-weight:500;padding:0 3px;border-radius:3px}
-.seg-text.ng-dim{text-decoration:line-through;color:var(--fg3);opacity:.7}
-.seg-dur{font-size:11px;color:var(--fg3);min-width:40px;text-align:right;flex-shrink:0;margin-top:4px}
-.seg-actions{display:flex;gap:4px;flex-shrink:0;align-items:flex-start;margin-top:2px}
-.seg-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--fg);cursor:pointer}
-.seg-btn:hover{background:var(--bg2)}
-.seg-btn-ok{border-color:var(--ok);color:var(--ok-fg)}
-.seg-btn-ng{border-color:var(--ng);color:var(--ng-fg)}
-.seg-btn-toggle{border-color:var(--fix);color:var(--fix-fg)}
-.seg-btn-toggle.active{background:var(--fix-bg)}
-.seg-btn-merge{background:var(--bg2,#2a2a2a);color:var(--fg,#ddd)}
-.seg-btn-merge:hover:not(:disabled){background:var(--bg3,#3a3a3a)}
-.sus-word{
-  background:var(--fix-bg);color:var(--fix-fg);
-  border-bottom:2px dotted var(--fix);
-  padding:0 2px;border-radius:2px;
+.topbar .meta{color:var(--fg3);font-family:ui-monospace,monospace;font-size:11px}
+.topbar .stats{display:flex;gap:14px;flex:1;justify-content:center;flex-wrap:wrap}
+.topbar .stat{font-size:11px;color:var(--fg2)}
+.topbar .stat b{color:var(--fg);font-weight:600;font-size:12px}
+.topbar .stat.ok b{color:var(--ok)}
+.topbar .stat.ng b{color:var(--ng)}
+.topbar .stat.fix b{color:var(--fix)}
+.topbar .actions{display:flex;gap:6px;flex:0 0 auto}
+.btn{
+  font:inherit;font-size:12px;padding:6px 12px;border:1px solid var(--border2);
+  border-radius:5px;background:var(--bg3);color:var(--fg);cursor:pointer;
+  transition:background .1s,border-color .1s;
 }
-.sus-badge{
-  font-size:10px;font-weight:600;color:var(--fix-fg);background:var(--fix-bg);
-  border:1px solid var(--fix);border-radius:10px;padding:1px 6px;
-  flex-shrink:0;margin-top:3px;
-}
-.seg-row.has-sus .seg-bar{
-  background:linear-gradient(to bottom,var(--ok) 50%,var(--fix) 50%) !important;
-}
-.rep-word{
-  background:color-mix(in srgb,var(--accent) 14%,var(--bg));color:var(--accent);
-  border-bottom:2px dotted var(--accent);
-  padding:0 2px;border-radius:2px;
-}
-.rep-badge{
-  font-size:10px;font-weight:600;color:var(--accent);
-  background:color-mix(in srgb,var(--accent) 14%,var(--bg));
-  border:1px solid var(--accent);border-radius:10px;padding:1px 6px;
-  flex-shrink:0;margin-top:3px;
-}
-.seg-row.has-rep .seg-bar{
-  background:linear-gradient(to bottom,var(--ok) 66%,var(--accent) 66%) !important;
-}
-.seg-row.has-sus.has-rep .seg-bar{
-  background:linear-gradient(to bottom,var(--ok) 40%,var(--fix) 40% 70%,var(--accent) 70%) !important;
-}
-.seg-row.editing{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.btn:hover:not(:disabled){background:var(--bg4);border-color:var(--border2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.btn-primary:hover:not(:disabled){background:#2976c7;border-color:#2976c7}
+.btn-ng{color:var(--ng-fg);border-color:rgba(226,75,74,0.35)}
+.btn-ng:hover:not(:disabled){background:var(--ng-bg);border-color:var(--ng)}
+.btn-ok{color:var(--ok-fg);border-color:rgba(134,194,91,0.4)}
+.btn-ok:hover:not(:disabled){background:var(--ok-bg);border-color:var(--ok)}
 
-.seg-editor{
-  background:var(--bg2);border:2px solid var(--accent);border-top:none;
-  border-radius:0 0 6px 6px;margin-top:-4px;padding:12px;
-  display:flex;flex-direction:column;gap:10px;
+/* ── Stage: two separate layers (video + subtitle) ────────────── */
+.stage{
+  flex:1 1 auto;display:flex;flex-direction:column;
+  background:#000;min-height:200px;overflow:hidden;
 }
-.editor-row{display:flex;flex-direction:column;gap:6px}
-.editor-label{font-size:11px;color:var(--fg2);font-weight:500}
-.word-bar{
-  position:relative;height:54px;margin-top:4px;
-  background:var(--bg);border:1px solid var(--border);border-radius:4px;
-  user-select:none;touch-action:none;cursor:crosshair;overflow:hidden;
-}
-.word-bar-track{position:absolute;inset:0;pointer-events:none}
-.sus-region{
-  position:absolute;top:0;bottom:0;
-  background:color-mix(in srgb,var(--fix) 28%,transparent);
-  border-top:2px solid var(--fix);border-bottom:2px solid var(--fix);
-  pointer-events:none;z-index:1;
-}
-.rep-region{
-  position:absolute;top:0;bottom:0;
-  background:color-mix(in srgb,var(--accent) 22%,transparent);
-  border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);
-  pointer-events:none;z-index:1;
-}
-.rep-region-label{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  font-size:10px;color:var(--accent);font-weight:600;
-  white-space:nowrap;pointer-events:none;
-}
-.cut-region{
-  position:absolute;top:0;bottom:0;
-  background:repeating-linear-gradient(
-    45deg,
-    color-mix(in srgb,var(--accent) 38%,transparent) 0,
-    color-mix(in srgb,var(--accent) 38%,transparent) 5px,
-    color-mix(in srgb,var(--accent) 12%,transparent) 5px,
-    color-mix(in srgb,var(--accent) 12%,transparent) 10px
-  );
-  border-left:2px solid var(--accent);border-right:2px solid var(--accent);
-  pointer-events:none;z-index:2;
-}
-.cut-region-label{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  font-size:9px;color:var(--accent);font-weight:700;
-  white-space:nowrap;pointer-events:none;
-  background:var(--bg);padding:1px 5px;border-radius:8px;
-  border:1px solid var(--accent);
-}
-.sus-region-label{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  font-size:10px;color:var(--fix-fg);font-weight:600;
-  white-space:nowrap;pointer-events:none;
-}
-.word-bar-playhead{
-  position:absolute;top:0;bottom:0;width:2px;
-  background:var(--accent);box-shadow:0 0 6px var(--accent);
-  pointer-events:none;z-index:4;
-  transition:left .05s linear;
-}
-.cut-mask{
-  position:absolute;top:0;bottom:0;
-  background:repeating-linear-gradient(
-    45deg,
-    color-mix(in srgb,var(--ng) 38%,transparent) 0,
-    color-mix(in srgb,var(--ng) 38%,transparent) 6px,
-    color-mix(in srgb,var(--ng) 18%,transparent) 6px,
-    color-mix(in srgb,var(--ng) 18%,transparent) 12px
-  );
-  border-left:2px solid var(--ng);border-right:2px solid var(--ng);
-  pointer-events:none;z-index:3;box-sizing:border-box;
+.stage-video{
+  flex:1 1 auto;position:relative;background:#000;
   display:flex;align-items:center;justify-content:center;
-  overflow:visible;
+  min-height:0;overflow:hidden;
 }
-.cut-mask-label{
-  font-size:11px;font-weight:700;color:#fff;
-  background:var(--ng);padding:2px 8px;border-radius:10px;
-  white-space:nowrap;letter-spacing:0.3px;
-  box-shadow:0 1px 4px rgba(0,0,0,0.3);
+.stage-video video{
+  max-width:100%;max-height:100%;display:block;background:#000;
 }
-.cut-mask-time{
-  position:absolute;top:-16px;font-size:10px;
-  color:var(--ng);font-family:ui-monospace,monospace;
-  white-space:nowrap;font-weight:600;
+.stage-video .ph{color:var(--fg3);font-size:13px;font-family:ui-monospace,monospace}
+.stage-subtitle{
+  flex:0 0 auto;background:#0a0a0a;
+  border-top:1px solid var(--border);
+  min-height:72px;max-height:140px;
+  display:flex;align-items:center;justify-content:center;
+  padding:12px 24px;overflow:hidden;
 }
-.cut-mask-time.left{left:0;transform:translateX(-50%)}
-.cut-mask-time.right{right:0;transform:translateX(50%)}
-.word-bar-axis{
-  display:flex;justify-content:space-between;
-  font-size:10px;color:var(--fg3);font-family:ui-monospace,monospace;
-  margin-top:2px;
+.subtitle{
+  text-align:center;font-size:clamp(15px,2vw,24px);
+  font-weight:600;color:#fff;line-height:1.35;
+  max-width:1200px;letter-spacing:-0.01em;
+  word-break:keep-all;
 }
-.edit-textarea{
-  width:100%;min-height:60px;padding:8px 10px;font-family:inherit;font-size:13px;
-  border:1px solid var(--border);border-radius:4px;
-  background:var(--bg);color:var(--fg);resize:vertical;
+.subtitle.hidden{color:var(--fg4);font-weight:400;font-size:13px;font-style:italic}
+.subtitle .tag{
+  display:inline-block;font-size:0.55em;font-weight:700;
+  padding:2px 8px;border-radius:4px;margin-right:8px;
+  vertical-align:middle;letter-spacing:0.02em;
 }
-.editor-actions{display:flex;gap:6px;flex-wrap:wrap}
-.editor-actions button{
-  font-size:11px;padding:6px 12px;border:1px solid var(--border);border-radius:4px;
-  background:var(--bg);color:var(--fg);cursor:pointer;
-}
-.editor-actions button:hover{background:var(--bg2)}
-.editor-actions button:disabled{opacity:.4;cursor:not-allowed}
-.editor-actions .btn-cut{border-color:var(--ng);color:var(--ng-fg)}
-.editor-actions .btn-cut:hover:not(:disabled){background:var(--ng-bg)}
-.editor-actions .btn-save{border-color:var(--accent);color:var(--accent)}
-.editor-actions .btn-save:hover{background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
-.padding-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.padding-control{display:flex;align-items:center;gap:4px}
-.pad-side-label{font-size:11px;color:var(--fg2);min-width:22px}
-.pad-btn{
-  font-size:12px;width:22px;height:22px;padding:0;border:1px solid var(--border);
-  border-radius:3px;background:var(--bg);color:var(--fg);cursor:pointer;line-height:1;
-}
-.pad-btn:hover{background:var(--bg2)}
-.pad-value{
-  font-size:11px;font-family:ui-monospace,monospace;min-width:70px;text-align:center;
-  color:var(--fg);
-}
-.btn-pad-reset{
-  font-size:11px;padding:4px 10px;border:1px solid var(--border);border-radius:3px;
-  background:var(--bg);color:var(--fg2);cursor:pointer;margin-left:auto;
-}
-.btn-pad-reset:hover:not(:disabled){background:var(--bg2);color:var(--fg)}
-.btn-pad-reset:disabled{opacity:.35;cursor:not-allowed}
-.seg-btn-edit{border-color:var(--accent);color:var(--accent)}
+.subtitle .tag.ng{background:var(--ng);color:#fff}
+.subtitle .tag.fix{background:var(--fix);color:#2a1a00}
+.subtitle del{color:#ffb8b8;text-decoration:line-through;opacity:.9;margin-right:4px}
+.subtitle ins{color:var(--fix);text-decoration:none;font-weight:700;margin-right:4px}
 
-@media (max-width:900px){
-  .container{grid-template-columns:1fr;height:auto;gap:16px}
-  .left-col{position:relative;top:0;max-height:none}
-  .right-col{max-height:60vh}
+/* ── Transport bar ────────────────────────────────────────────── */
+.transport{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:8px 14px;background:var(--bg2);border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);font-size:12px;
 }
+.play-btn{
+  font-size:15px;width:38px;height:30px;padding:0;
+  background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.play-btn:hover:not(:disabled){background:#2976c7;border-color:#2976c7}
+.time-display{font-family:ui-monospace,monospace;color:var(--fg2);min-width:130px}
+.time-display b{color:var(--fg);font-weight:600}
+.transport .sep{flex:1}
+.zoom-readout{font-size:11px;color:var(--fg3);font-family:ui-monospace,monospace}
+.kbd{
+  display:inline-block;font-family:ui-monospace,monospace;font-size:10px;
+  background:var(--bg4);border:1px solid var(--border2);padding:1px 5px;
+  border-radius:3px;color:var(--fg2);line-height:1.2;
+}
+
+/* ── Inspector (selected segment) ─────────────────────────────── */
+.inspector{
+  flex:0 0 auto;background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:10px 14px;display:flex;align-items:flex-start;gap:14px;
+  min-height:60px;max-height:32vh;overflow:auto;
+}
+.inspector.empty{
+  color:var(--fg3);font-size:11px;justify-content:center;align-items:center;
+  min-height:44px;padding:8px 14px;
+}
+.insp-col-meta{flex:0 0 200px;display:flex;flex-direction:column;gap:4px}
+.insp-tag{
+  display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;
+  border-radius:10px;letter-spacing:0.03em;
+}
+.insp-tag.ok{background:var(--ok-bg);color:var(--ok-fg)}
+.insp-tag.ng{background:var(--ng-bg);color:var(--ng-fg)}
+.insp-tag.fix{background:var(--fix-bg);color:var(--fix-fg)}
+.insp-tag.sil{background:var(--sil-bg);color:var(--sil-fg)}
+.insp-time{font-family:ui-monospace,monospace;color:var(--fg2);font-size:11px}
+.insp-reason{color:var(--fg3);font-size:11px}
+.insp-col-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.insp-text{
+  font-size:14px;line-height:1.55;color:var(--fg);word-break:keep-all;
+  background:var(--bg3);border-radius:4px;padding:8px 10px;border:1px solid var(--border);
+  max-height:140px;overflow:auto;
+}
+.insp-text del{background:var(--ng-bg);color:var(--ng-fg);text-decoration:line-through;padding:0 3px;border-radius:2px;opacity:.9}
+.insp-text ins{background:var(--fix-bg);color:var(--fix-fg);text-decoration:none;font-weight:600;padding:0 3px;border-radius:2px}
+.insp-text .sus-word{background:var(--fix-bg);color:var(--fix-fg);border-bottom:2px dotted var(--fix);padding:0 2px;border-radius:2px}
+.insp-text .rep-word{background:var(--accent-soft);color:#aad4ff;border-bottom:2px dotted var(--accent);padding:0 2px;border-radius:2px}
+.insp-text.ng-dim{text-decoration:line-through;color:var(--fg3);opacity:.6}
+.insp-col-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;min-width:170px}
+.insp-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.insp-row-label{font-size:10px;color:var(--fg3);flex:0 0 100%;margin-top:2px;margin-bottom:-2px}
+.pad-group{display:flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:3px 4px}
+.pad-side{font-size:10px;color:var(--fg3);padding:0 4px}
+.pad-btn{
+  font-size:11px;width:22px;height:22px;padding:0;
+  border:1px solid var(--border2);background:var(--bg4);color:var(--fg);
+  border-radius:3px;cursor:pointer;line-height:1;
+}
+.pad-btn:hover:not(:disabled){background:var(--border2)}
+.pad-val{font-family:ui-monospace,monospace;font-size:11px;color:var(--fg2);min-width:46px;text-align:center}
+.edit-text-area{
+  flex:1;min-height:60px;background:var(--bg3);color:var(--fg);
+  border:1px solid var(--border2);border-radius:4px;padding:6px 8px;
+  font:inherit;font-size:13px;line-height:1.5;resize:vertical;user-select:text;
+}
+.slice-area{
+  position:relative;height:54px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:4px;overflow:hidden;cursor:crosshair;flex:1;margin-top:4px;
+}
+.slice-word{
+  position:absolute;top:3px;bottom:3px;
+  font-size:10px;color:var(--fg2);padding:0 3px;
+  display:flex;align-items:center;justify-content:center;
+  border-left:1px dotted rgba(255,255,255,0.12);pointer-events:none;overflow:hidden;
+}
+.slice-word.suspect{background:var(--fix-bg);color:var(--fix-fg);border-left-color:var(--fix)}
+.slice-word.rep{background:var(--accent-soft);color:#aad4ff;border-left-color:var(--accent)}
+.slice-cut-existing{
+  position:absolute;top:0;bottom:0;
+  background:repeating-linear-gradient(45deg,
+    rgba(226,75,74,.4) 0,rgba(226,75,74,.4) 5px,
+    rgba(226,75,74,.18) 5px,rgba(226,75,74,.18) 10px);
+  border-left:2px solid var(--ng);border-right:2px solid var(--ng);
+  pointer-events:none;
+}
+.slice-mask{
+  position:absolute;top:0;bottom:0;
+  background:repeating-linear-gradient(45deg,
+    rgba(226,75,74,.6) 0,rgba(226,75,74,.6) 5px,
+    rgba(226,75,74,.3) 5px,rgba(226,75,74,.3) 10px);
+  border-left:2px solid var(--ng);border-right:2px solid var(--ng);
+  pointer-events:none;display:flex;align-items:center;justify-content:center;
+  font-size:10px;color:#fff;font-weight:700;
+}
+.slice-playhead{
+  position:absolute;top:0;bottom:0;width:2px;background:var(--playhead);
+  pointer-events:none;box-shadow:0 0 4px var(--playhead);
+}
+
+/* ── Timeline ─────────────────────────────────────────────────── */
+.tl-wrap{
+  flex:0 0 240px;display:flex;flex-direction:column;
+  background:var(--bg);border-top:1px solid var(--border);
+  position:relative;
+}
+.tl-viewport{
+  flex:1 1 auto;position:relative;overflow:hidden;
+  cursor:grab;touch-action:none;
+}
+.tl-viewport.panning{cursor:grabbing}
+.tl-content{
+  position:relative;height:100%;
+  min-width:100%;
+  will-change:transform;
+}
+.tl-ruler{
+  position:absolute;top:0;left:0;right:0;height:26px;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(to bottom,var(--bg2),var(--bg));
+}
+.tl-tick{
+  position:absolute;top:0;bottom:0;
+  border-left:1px solid var(--border2);
+  font-family:ui-monospace,monospace;font-size:10px;
+  color:var(--fg3);padding:2px 0 0 4px;
+}
+.tl-tick.major{border-left-color:var(--fg4);color:var(--fg2)}
+.tl-tick.minor{border-left-color:rgba(255,255,255,0.04)}
+.tl-track{
+  position:absolute;left:0;right:0;top:26px;bottom:0;
+}
+.tl-pad{
+  /* Head/tail padding zone — the audio buffer beyond speech that cut_start
+     / cut_end extend to. Shown as a subtle dashed box so the user can see
+     exactly where the exported segment boundary will fall. */
+  position:absolute;top:30px;bottom:10px;
+  background:rgba(255,255,255,0.04);
+  border:1px dashed rgba(255,255,255,0.22);
+  pointer-events:none;z-index:1;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.tl-pad.head{border-right:none;border-radius:3px 0 0 3px}
+.tl-pad.tail{border-left:none;border-radius:0 3px 3px 0}
+.tl-pad-trim{
+  /* Trim-into-word: head/tail extra is negative, so cut_start / cut_end
+     lands INSIDE the speech. Overlay a red hatched sliver on top of the
+     segment block to show what will be cut off the word itself. */
+  position:absolute;top:30px;bottom:10px;
+  background:repeating-linear-gradient(45deg,
+    rgba(226,75,74,.55) 0,rgba(226,75,74,.55) 5px,
+    rgba(226,75,74,.20) 5px,rgba(226,75,74,.20) 10px);
+  border:1px solid rgba(226,75,74,0.8);
+  pointer-events:none;z-index:5;
+  color:#fff;font-size:9px;font-weight:700;
+  text-shadow:0 1px 2px rgba(0,0,0,0.8);
+  box-sizing:border-box;
+}
+.tl-pad-trim.head{border-radius:3px 0 0 3px}
+.tl-pad-trim.tail{border-radius:0 3px 3px 0}
+.tl-pad-label{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:9px;color:var(--fg3);font-family:ui-monospace,monospace;
+  white-space:nowrap;letter-spacing:0.03em;
+}
+.tl-row-label{
+  position:absolute;top:28px;left:6px;z-index:2;
+  font-size:10px;font-weight:600;color:var(--fg3);letter-spacing:0.05em;
+  pointer-events:none;text-shadow:0 0 6px var(--bg);
+}
+
+/* Audio waveform-esque background (just a subtle bg block) */
+.tl-clip-area{
+  position:absolute;top:24px;left:0;bottom:6px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:3px;
+  height:auto;
+}
+.tl-seg{
+  position:absolute;top:30px;bottom:10px;
+  border-radius:3px;border:1px solid transparent;
+  overflow:hidden;cursor:pointer;
+  transition:transform .08s,border-color .08s,box-shadow .08s;
+  will-change:transform;
+  box-shadow:0 1px 0 rgba(0,0,0,0.3);
+}
+.tl-seg:hover{
+  border-color:rgba(255,255,255,0.4);
+  z-index:3;
+  box-shadow:0 2px 6px rgba(0,0,0,0.5);
+}
+.tl-seg.selected{
+  border-color:#fff;
+  box-shadow:0 0 0 2px var(--accent),0 4px 10px rgba(0,0,0,0.6);
+  z-index:4;
+}
+.tl-seg.ok{background:linear-gradient(to bottom,#5a8a36,#3f6c22);color:#eef7dd}
+.tl-seg.fix{background:linear-gradient(to bottom,#b48217,#7a5510);color:#ffe8b8}
+.tl-seg.edit{background:linear-gradient(to bottom,#2e6ab0,#1f4f89);color:#d8e9fb}
+.tl-seg.ng{
+  background:repeating-linear-gradient(45deg,
+    #902b2b 0,#902b2b 6px,#701f1f 6px,#701f1f 12px);color:#f5c0c0;
+}
+.tl-seg.sil{background:linear-gradient(to bottom,#333,#222);color:#666}
+.tl-seg.ng.selected,.tl-seg.sil.selected{border-color:#fff}
+.tl-seg-inner{
+  position:absolute;inset:0;padding:2px 4px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  font-size:11px;line-height:1.2;overflow:hidden;pointer-events:none;
+}
+.tl-seg-top{font-size:9px;font-weight:700;opacity:.75;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-seg-text{
+  font-size:11px;font-weight:500;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.tl-seg.narrow .tl-seg-text{display:none}
+.tl-seg.tiny .tl-seg-top{display:none}
+.tl-seg-cut{
+  position:absolute;top:0;bottom:0;
+  background:repeating-linear-gradient(45deg,
+    rgba(0,0,0,.55) 0,rgba(0,0,0,.55) 3px,
+    rgba(0,0,0,.25) 3px,rgba(0,0,0,.25) 6px);
+  border-left:1px solid rgba(255,255,255,.2);border-right:1px solid rgba(255,255,255,.2);
+  pointer-events:none;
+}
+.tl-seg-sus{
+  /* Suspect-word indicator: thin 3px bar along the TOP of the segment,
+     spanning the word's duration. Stays clear of the segment's text area,
+     which otherwise gets buried under solid opaque orange (the bug the
+     user was flagging at 1:57~2:01 on the "지필" suspect). */
+  position:absolute;top:0;height:3px;
+  background:var(--fix);pointer-events:none;z-index:2;
+}
+.tl-playhead{
+  position:absolute;top:0;bottom:0;width:2px;
+  background:#fff;z-index:10;pointer-events:none;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.85),
+    0 0 8px rgba(255,255,255,0.75);
+}
+.tl-mini{
+  flex:0 0 26px;position:relative;background:var(--bg2);
+  border-top:1px solid var(--border);cursor:pointer;overflow:hidden;
+}
+.tl-mini-seg{position:absolute;top:3px;bottom:3px}
+.tl-mini-seg.ok{background:var(--ok)}
+.tl-mini-seg.fix{background:var(--fix)}
+.tl-mini-seg.edit{background:var(--accent)}
+.tl-mini-seg.ng{background:var(--ng)}
+.tl-mini-seg.sil{background:var(--sil)}
+.tl-mini-view{
+  position:absolute;top:0;bottom:0;
+  border:1.5px solid #fff;background:rgba(255,255,255,0.08);
+  pointer-events:none;border-radius:2px;
+}
+.tl-mini-cursor{
+  position:absolute;top:0;bottom:0;width:1px;background:#fff;
+  pointer-events:none;
+}
+
+/* ── Toast ────────────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--bg4);color:var(--fg);border:1px solid var(--border2);
+  padding:8px 16px;border-radius:6px;font-size:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.5);z-index:100;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.toast.show{opacity:1}
+.toast.error{border-color:var(--ng);color:var(--ng-fg)}
+
+/* ── Help overlay ─────────────────────────────────────────────── */
+.help-btn{
+  position:fixed;bottom:14px;right:14px;z-index:50;
+  width:32px;height:32px;border-radius:50%;background:var(--bg3);
+  border:1px solid var(--border2);color:var(--fg2);font-size:14px;
+  cursor:pointer;font-weight:700;padding:0;
+}
+.help-btn:hover{color:var(--fg);background:var(--bg4)}
+.help-pop{
+  position:fixed;bottom:56px;right:14px;z-index:51;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:6px;
+  padding:12px 16px;font-size:11px;color:var(--fg2);line-height:1.8;
+  box-shadow:0 8px 24px rgba(0,0,0,0.5);display:none;min-width:260px;
+}
+.help-pop.show{display:block}
+.help-pop b{color:var(--fg)}
 </style>
 </head>
 <body>
-<div class="container">
-  <div class="left-col">
-    <div class="header">
-      <h1 id="filename">Loading...</h1>
-      <div class="meta" id="duration-info"></div>
-    </div>
+<div class="app">
+
+  <!-- ──────── Topbar ──────── -->
+  <div class="topbar">
+    <div class="title" id="title">Loading…</div>
+    <div class="meta" id="duration-info"></div>
     <div class="stats" id="stats"></div>
-    <div class="legend">
-      <span><span class="ldot" style="background:var(--ok)"></span>OK</span>
-      <span><span class="ldot" style="background:var(--ng)"></span>DEL</span>
-      <span><span class="ldot" style="background:var(--fix)"></span>교정</span>
-      <span><span class="ldot" style="background:var(--sil)"></span>Silence</span>
-    </div>
-    <div class="media-wrap" id="media-wrap"></div>
-    <div class="player-info">
-      <span class="time-display" id="time-display">0:00 / 0:00</span>
-      <button class="play-seg-btn" id="edited-mode-btn" onclick="toggleEditedMode()">편집본 ON</button>
-      <button class="play-seg-btn" onclick="playSelectedSegment()">선택 구간 재생</button>
-    </div>
-    <div class="timeline" id="timeline"></div>
-    <div class="bottom-bar">
-      <span class="bottom-info" id="bottom-info"></span>
-      <div class="bottom-actions">
-        <button class="btn" id="undo-btn" onclick="handleUndo()" disabled>↶ 되돌리기</button>
-        <button class="btn" onclick="exportJson()">JSON</button>
-        <button class="btn btn-primary" onclick="confirmAndGenerate()">편집본 생성</button>
-      </div>
+    <div class="actions">
+      <button class="btn" id="edited-btn" title="NG 구간 건너뛰며 재생 (편집본 미리보기)">편집본 ON</button>
+      <button class="btn" id="undo-btn" disabled>↶ 되돌리기</button>
+      <button class="btn" id="export-btn">JSON</button>
+      <button class="btn btn-primary" id="confirm-btn">편집본 생성</button>
     </div>
   </div>
-  <div class="right-col" id="right-col">
-    <div class="seg-list" id="seg-list"></div>
+
+  <!-- ──────── Stage: separate video + subtitle layers ──────── -->
+  <div class="stage">
+    <div class="stage-video" id="stage-video">
+      <div class="ph" id="stage-ph">디코딩 중…</div>
+    </div>
+    <div class="stage-subtitle">
+      <div class="subtitle hidden" id="subtitle">—</div>
+    </div>
+  </div>
+
+  <!-- ──────── Transport ──────── -->
+  <div class="transport">
+    <button class="btn play-btn" id="play-btn" disabled>▶</button>
+    <div class="time-display" id="time-display"><b>0:00.0</b> / 0:00.0</div>
+    <div class="sep"></div>
+    <div class="zoom-readout" id="zoom-readout">1×</div>
+    <button class="btn" id="zoom-out-btn" title="축소 (-)">−</button>
+    <button class="btn" id="zoom-fit-btn" title="전체 맞춤 (0)">Fit</button>
+    <button class="btn" id="zoom-in-btn" title="확대 (+)">+</button>
+  </div>
+
+  <!-- ──────── Inspector ──────── -->
+  <div class="inspector empty" id="inspector">세그먼트를 클릭해 편집하세요.</div>
+
+  <!-- ──────── Timeline ──────── -->
+  <div class="tl-wrap">
+    <div class="tl-viewport" id="tl-viewport">
+      <div class="tl-content" id="tl-content">
+        <div class="tl-ruler" id="tl-ruler"></div>
+        <div class="tl-row-label">V1 · 세그먼트</div>
+        <div class="tl-track" id="tl-track"></div>
+        <div class="tl-playhead" id="tl-playhead" style="left:0"></div>
+      </div>
+    </div>
+    <div class="tl-mini" id="tl-mini">
+      <div class="tl-mini-view" id="tl-mini-view"></div>
+      <div class="tl-mini-cursor" id="tl-mini-cursor"></div>
+    </div>
   </div>
 </div>
 
+<button class="help-btn" id="help-btn" title="단축키">?</button>
+<div class="help-pop" id="help-pop">
+  <div><b>Space</b> 재생/정지 &nbsp; <b>클릭</b> 그 시점부터 재생</div>
+  <div><b>N</b> / <b>Del</b> DEL 토글 &nbsp; <b>M</b> 이전과 합치기</div>
+  <div><b>←/→</b> ±0.1s &nbsp; <b>Shift+←/→</b> ±1s</div>
+  <div><b>+ / −</b> 줌 &nbsp; <b>0</b> Fit &nbsp; <b>Esc</b> 선택 해제 &nbsp; <b>⌘Z</b> Undo</div>
+  <div><b>드래그</b> 팬 &nbsp; <b>휠</b> 줌</div>
+</div>
+<div class="toast" id="toast"></div>
+
 <script>
 // ═════════════════════════════════════════════════════════════════
-// WebAudioPlayer — drop-in replacement that mimics the HTMLAudioElement
-// interface (currentTime, play/pause, duration, addEventListener for
-// timeupdate/play/playing/pause/seeked/ended/loadedmetadata) but is backed
-// by the Web Audio API. Every seek spawns a new AudioBufferSourceNode so
-// playback is sample-accurate regardless of AAC frame alignment.
+// WebAudioPlayer — sample-accurate playback backed by Web Audio API.
+// Mimics HTMLAudioElement interface (currentTime, play/pause, duration,
+// addEventListener for timeupdate/play/pause/seeked/ended/loadedmetadata).
 // ═════════════════════════════════════════════════════════════════
 class WebAudioPlayer extends EventTarget {
   constructor() {
     super();
-    this._ctx = null;
-    this._buffer = null;
-    this._src = null;
-    this._startedAtCtxTime = 0;
-    this._startOffset = 0;
-    this._pausedAt = 0;
-    this._paused = true;
-    this._playEndTime = null;   // optional auto-stop (used for chunked play)
-    this._rafTick = 0;
+    this._ctx = null; this._buffer = null; this._src = null;
+    this._startedAtCtxTime = 0; this._startOffset = 0;
+    this._pausedAt = 0; this._paused = true;
+    this._playEndTime = null; this._rafTick = 0;
   }
-
   get duration() { return this._buffer ? this._buffer.duration : 0; }
   get paused() { return this._paused; }
-
   get currentTime() {
     if (this._paused || !this._ctx) return this._pausedAt;
     const t = this._startOffset + (this._ctx.currentTime - this._startedAtCtxTime);
     return Math.max(0, Math.min(this.duration, t));
   }
-
   set currentTime(t) {
     t = Math.max(0, Math.min(this.duration || 0, t));
     this._pausedAt = t;
-    if (!this._paused) {
-      this._startNewSource(t, this._playEndTime);
-    }
+    if (!this._paused) this._startNewSource(t, this._playEndTime);
     this.dispatchEvent(new Event('seeked'));
   }
-
   async load(url) {
     this._ctx = new (window.AudioContext || window.webkitAudioContext)();
     const resp = await fetch(url);
@@ -384,7 +492,6 @@ class WebAudioPlayer extends EventTarget {
     this._buffer = await this._ctx.decodeAudioData(arr);
     this.dispatchEvent(new Event('loadedmetadata'));
   }
-
   async play() {
     if (!this._buffer) return;
     if (this._ctx.state === 'suspended') {
@@ -396,7 +503,6 @@ class WebAudioPlayer extends EventTarget {
     this.dispatchEvent(new Event('play'));
     this.dispatchEvent(new Event('playing'));
   }
-
   pause() {
     if (this._paused) return;
     this._pausedAt = this.currentTime;
@@ -405,41 +511,25 @@ class WebAudioPlayer extends EventTarget {
     this._stopTicking();
     this.dispatchEvent(new Event('pause'));
   }
-
-  // Schedule an automatic stop at a given buffer time. Set to null to play
-  // through to the end. Used by chunk players that want each chunk to
-  // auto-stop precisely at its boundary.
   setPlayEndTime(t) {
     this._playEndTime = t;
-    // If currently playing, restart the source from current position with
-    // the new end time so the bound is enforced.
-    if (!this._paused) {
-      const nowAt = this.currentTime;
-      this._startNewSource(nowAt, this._playEndTime);
-    }
+    if (!this._paused) this._startNewSource(this.currentTime, this._playEndTime);
   }
-
   _startNewSource(offset, endTime) {
     this._stopSource();
     const src = this._ctx.createBufferSource();
     src.buffer = this._buffer;
     src.connect(this._ctx.destination);
     let duration;
-    if (endTime != null && endTime > offset) {
-      duration = endTime - offset;
-    }
+    if (endTime != null && endTime > offset) duration = endTime - offset;
     try {
       if (duration != null) src.start(0, offset, duration);
       else src.start(0, offset);
-    } catch (e) {
-      // Source may refuse if ctx is not running yet; swallow and retry later.
-    }
+    } catch (_) {}
     src.onended = () => {
       if (this._src !== src) return;
-      // Natural end: either playEnd reached or full buffer played.
       this._src = null;
-      if (endTime != null) this._pausedAt = endTime;
-      else this._pausedAt = this.duration;
+      this._pausedAt = (endTime != null) ? endTime : this.duration;
       this._paused = true;
       this._stopTicking();
       this.dispatchEvent(new Event('ended'));
@@ -448,7 +538,6 @@ class WebAudioPlayer extends EventTarget {
     this._startedAtCtxTime = this._ctx.currentTime;
     this._startOffset = offset;
   }
-
   _stopSource() {
     if (this._src) {
       try { this._src.onended = null; this._src.stop(); } catch (_) {}
@@ -456,7 +545,6 @@ class WebAudioPlayer extends EventTarget {
       this._src = null;
     }
   }
-
   _startTicking() {
     if (this._rafTick) return;
     const tick = () => {
@@ -466,120 +554,127 @@ class WebAudioPlayer extends EventTarget {
     };
     this._rafTick = requestAnimationFrame(tick);
   }
-
   _stopTicking() {
     if (this._rafTick) { cancelAnimationFrame(this._rafTick); this._rafTick = 0; }
   }
 }
 
+// ═════════════════════════════════════════════════════════════════
+// Global state
+// ═════════════════════════════════════════════════════════════════
 let cutList = null;
 let mediaInfo = null;
-let allSegments = [];
+let allSegments = [];       // merged OK+FIX+NG+SILENCE, sorted by start
 let selectedIdx = -1;
 let currentPlayingIdx = -1;
-let playbackIdxCache = [];
-let userScrollSuppressUntil = 0;
-let lastSyncMs = 0;
-const SYNC_INTERVAL_MS = 150;
+let playbackIdxCache = [];  // for binary-search NG-skip
+let allCutRanges = [];
 let player = null;
 let editedPlaybackMode = true;
 let lastJumpAt = 0;
-let editingIdx = -1;
-let editingTextDraft = '';
-let editingMaskT1 = null;
-let editingMaskT2 = null;
+let totalDuration = 1;
 
+// Timeline view state
+let pxPerSec = 60;
+const PX_PER_SEC_MIN = 2;
+const PX_PER_SEC_MAX = 600;
+let panStart = null;        // pending pan state
+
+// Segment text-edit draft (inspector textarea)
+let editTextDraft = '';
+
+// ═════════════════════════════════════════════════════════════════
+// Init
+// ═════════════════════════════════════════════════════════════════
 async function init() {
   const [cutResp, infoResp] = await Promise.all([
-    fetch('/api/cut-list'),
-    fetch('/api/media-info'),
+    fetch('/api/cut-list'), fetch('/api/media-info'),
   ]);
   const initialCut = await cutResp.json();
   mediaInfo = await infoResp.json();
 
-  // Build the custom Web Audio-backed player controls. For video inputs,
-  // also inject a muted <video> preview above the controls; it slaves to
-  // the WebAudioPlayer clock so the audio remains sample-accurate.
-  const wrap = document.getElementById('media-wrap');
+  // Inject video element if source is video (into upper stage layer only)
+  const stageVideo = document.getElementById('stage-video');
   const isVideo = mediaInfo && mediaInfo.kind === 'video';
-  wrap.innerHTML = `
-    ${isVideo ? '<video id="video-preview" class="video-preview" muted playsinline preload="metadata" style="display:none"></video>' : ''}
-    <div class="media-controls">
-      <button id="play-pause-btn" class="play-pause-btn" disabled title="재생 / 일시정지">⏳</button>
-      <span class="load-status" id="load-status">오디오 디코딩 중…</span>
-    </div>
-  `;
-  player = new WebAudioPlayer();
+  if (isVideo) {
+    const v = document.createElement('video');
+    v.id = 'video-preview';
+    v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    v.style.display = 'none';
+    stageVideo.appendChild(v);
+  }
 
+  player = new WebAudioPlayer();
   refreshFromCutList(initialCut);
-  document.getElementById('filename').textContent = cutList.source || 'Unknown';
-  updateEditedModeBtn();
+  document.getElementById('title').textContent = cutList.source || 'Unknown';
+  updateEditedBtn();
   refreshUndoBtn();
 
-  // Wire up existing handlers — WebAudioPlayer emits the same events
   player.addEventListener('timeupdate', onTimeUpdate);
   player.addEventListener('loadedmetadata', updateTimeDisplay);
   player.addEventListener('play', startPlaybackTick);
   player.addEventListener('playing', startPlaybackTick);
-  player.addEventListener('seeked', () => { maybeSkipNg(); });
+  player.addEventListener('seeked', () => { maybeSkipNg(); updateSubtitle(); updatePlayheadOnly(); });
 
-  // Play/pause button
-  const playBtn = document.getElementById('play-pause-btn');
-  playBtn.addEventListener('click', () => {
-    if (player.paused) player.play();
-    else player.pause();
-  });
+  const playBtn = document.getElementById('play-btn');
+  playBtn.addEventListener('click', () => player.paused ? player.play() : player.pause());
   player.addEventListener('play',  () => { playBtn.textContent = '⏸'; });
   player.addEventListener('playing', () => { playBtn.textContent = '⏸'; });
   player.addEventListener('pause', () => { playBtn.textContent = '▶'; });
   player.addEventListener('ended', () => { playBtn.textContent = '▶'; });
 
-  // Spacebar toggles play/pause (unless focused on an input)
-  window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space') return;
-    const tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    e.preventDefault();
-    if (player.paused) player.play();
-    else player.pause();
+  // Global keybindings
+  window.addEventListener('keydown', onKeyDown);
+
+  // Topbar button handlers
+  document.getElementById('edited-btn').addEventListener('click', toggleEditedMode);
+  document.getElementById('undo-btn').addEventListener('click', handleUndo);
+  document.getElementById('export-btn').addEventListener('click', exportJson);
+  document.getElementById('confirm-btn').addEventListener('click', confirmAndGenerate);
+  document.getElementById('zoom-in-btn').addEventListener('click', () => zoomAtViewportCenter(1.3));
+  document.getElementById('zoom-out-btn').addEventListener('click', () => zoomAtViewportCenter(1/1.3));
+  document.getElementById('zoom-fit-btn').addEventListener('click', zoomToFit);
+
+  // Timeline interactions
+  attachTimelineHandlers();
+  attachMiniMapHandlers();
+
+  // Window resize → recompute timeline ticks
+  window.addEventListener('resize', () => {
+    renderTimeline();
+    updateMiniMap();
   });
 
-  // User scroll detection (suppresses auto-scroll briefly)
-  const rightCol = document.getElementById('right-col');
-  const markUserScroll = () => { userScrollSuppressUntil = performance.now() + 2000; };
-  rightCol.addEventListener('wheel', markUserScroll, { passive: true });
-  rightCol.addEventListener('touchmove', markUserScroll, { passive: true });
+  // Help popover
+  const hb = document.getElementById('help-btn');
+  const hp = document.getElementById('help-pop');
+  hb.addEventListener('click', () => hp.classList.toggle('show'));
+  document.addEventListener('click', (e) => {
+    if (!hp.contains(e.target) && e.target !== hb) hp.classList.remove('show');
+  });
 
-  // Kick off proxy polling in parallel with audio decode — they're independent.
+  // Start video-proxy polling in parallel with audio decode
   if (isVideo) startVideoProxyPolling();
 
-  // Kick off the heavy work: full audio decode. The status bar shows progress
-  // and the play button unlocks when the buffer is ready.
-  const tDecodeStart = performance.now();
+  // Kick off heavy audio decode
+  const phEl = document.getElementById('stage-ph');
   try {
+    const t0 = performance.now();
     await player.load('/api/audio');
-    const ms = Math.round(performance.now() - tDecodeStart);
-    document.getElementById('load-status').textContent =
-      `로드 완료 · ${fmtDur(player.duration)} · ${ms}ms decode`;
+    const ms = Math.round(performance.now() - t0);
+    phEl.textContent = `오디오 로드 ${ms}ms · ${fmtDur(player.duration)}`;
+    setTimeout(() => phEl.style.display = 'none', 600);
     playBtn.disabled = false;
-    playBtn.textContent = '▶';
     updateTimeDisplay();
+    // After load, fit the timeline to the viewport once
+    zoomToFit();
   } catch (e) {
-    document.getElementById('load-status').textContent = '오디오 로드 실패: ' + e.message;
+    phEl.textContent = '오디오 로드 실패: ' + e.message;
   }
 }
 
 // ═════════════════════════════════════════════════════════════════
-// Video preview proxy: poll /api/video-status until ready, then attach
-// a muted <video> slaved to the WebAudioPlayer master clock.
-//
-// Sync strategy: audio is master (AudioContext clock). The <video> element
-// follows via a combination of (a) hard seeks on every player 'seeked'
-// event (covers manual seeks + maybeSkipNg jumps), and (b) continuous
-// proportional drift correction via playbackRate adjustment — tiny speed
-// bumps/drops keep the video element's media clock glued to the audio
-// context clock without the sawtooth pattern that a pure seek-threshold
-// scheme produces.
+// Video proxy polling + sync with audio master
 // ═════════════════════════════════════════════════════════════════
 function startVideoProxyPolling() {
   const video = document.getElementById('video-preview');
@@ -588,18 +683,12 @@ function startVideoProxyPolling() {
   const poll = async () => {
     try {
       const s = await (await fetch('/api/video-status')).json();
-      if (s.error) {
-        console.warn('[proxy] error:', s.error);
-        return;
-      }
+      if (s.error) { console.warn('[proxy]', s.error); return; }
       if (s.ready && !attached) {
         attached = true;
         video.src = '/api/video';
         video.style.display = 'block';
         video.addEventListener('loadedmetadata', () => {
-          // Bootstrap: if audio is already playing (proxy finished mid-playback),
-          // jump video to the audio position BEFORE calling play() so we don't
-          // start from 0 while audio is at t=60s.
           video.currentTime = player.currentTime;
           attachVideoSync(video, player);
           if (!player.paused) video.play().catch(()=>{});
@@ -608,80 +697,41 @@ function startVideoProxyPolling() {
       }
       if (!s.ready) {
         const pct = Math.round((s.progress || 0) * 100);
-        const statusEl = document.getElementById('load-status');
-        if (statusEl) {
-          const base = player._buffer
-            ? `로드 완료 · ${fmtDur(player.duration)}`
-            : '오디오 디코딩 중…';
-          statusEl.textContent = `${base} · 프록시 ${pct}%`;
-        }
+        const phEl = document.getElementById('stage-ph');
+        if (phEl && phEl.style.display !== 'none')
+          phEl.textContent = `프록시 인코딩 중 · ${pct}%`;
         setTimeout(poll, 1000);
       }
-    } catch (e) {
-      setTimeout(poll, 2000);
-    }
+    } catch (_) { setTimeout(poll, 2000); }
   };
   poll();
 }
 
 function attachVideoSync(video, player) {
-  // Thresholds chosen for perceptual sync (ITU-R BT.1359 lip-sync tolerance
-  // is +40/-125 ms; we stay well inside).
-  const HARD_SEEK_THRESHOLD = 0.25;  // 250 ms — jump instead of ramping
-  const DEAD_ZONE          = 0.015;  // 15 ms — don't touch playbackRate
-  const SYNC_INTERVAL      = 80;     // ms — softSync cadence
-  const PROP_GAIN          = 2.0;    // playbackRate = 1 + err*gain (clamped)
-  const MAX_RATE_DELTA     = 0.25;   // clamp playbackRate to [0.75, 1.25]
+  const HARD_SEEK_THRESHOLD = 0.25;
+  const DEAD_ZONE = 0.015;
+  const SYNC_INTERVAL = 80;
+  const PROP_GAIN = 2.0;
+  const MAX_RATE_DELTA = 0.25;
   let syncTimer = null;
 
-  const ready = () =>
-    isFinite(video.duration) && video.readyState >= 1 && !isNaN(player.currentTime);
-
-  const hardSync = () => {
-    if (!ready()) return;
-    video.currentTime = player.currentTime;
-    video.playbackRate = 1;
-  };
-
-  // Continuous correction. Small error → nudge playbackRate so the video
-  // catches up without a seek (inaudible since video is muted). Large
-  // error → hard seek.
+  const ready = () => isFinite(video.duration) && video.readyState >= 1 && !isNaN(player.currentTime);
+  const hardSync = () => { if (!ready()) return; video.currentTime = player.currentTime; video.playbackRate = 1; };
   const softSync = () => {
     if (!ready()) return;
-    const err = player.currentTime - video.currentTime;  // >0 if video behind
+    const err = player.currentTime - video.currentTime;
     const absErr = Math.abs(err);
-    if (absErr > HARD_SEEK_THRESHOLD) {
-      video.currentTime = player.currentTime;
-      video.playbackRate = 1;
-      return;
-    }
-    if (absErr < DEAD_ZONE) {
-      if (video.playbackRate !== 1) video.playbackRate = 1;
-      return;
-    }
-    const delta = Math.max(-MAX_RATE_DELTA,
-                  Math.min( MAX_RATE_DELTA, err * PROP_GAIN));
+    if (absErr > HARD_SEEK_THRESHOLD) { video.currentTime = player.currentTime; video.playbackRate = 1; return; }
+    if (absErr < DEAD_ZONE) { if (video.playbackRate !== 1) video.playbackRate = 1; return; }
+    const delta = Math.max(-MAX_RATE_DELTA, Math.min(MAX_RATE_DELTA, err * PROP_GAIN));
     video.playbackRate = 1 + delta;
   };
-
-  // Start/stop + sync in lockstep with the audio master. Sync BEFORE play()
-  // so the video doesn't briefly play from its stale position.
-  const onPlay = () => {
-    hardSync();
-    video.play().catch(()=>{});
-  };
-  player.addEventListener('play',    onPlay);
+  const onPlay = () => { hardSync(); video.play().catch(()=>{}); };
+  player.addEventListener('play', onPlay);
   player.addEventListener('playing', onPlay);
-  player.addEventListener('pause',   () => { video.pause(); video.playbackRate = 1; });
-  player.addEventListener('ended',   () => { video.pause(); video.playbackRate = 1; });
-  // maybeSkipNg() mutates player.currentTime → dispatches 'seeked'.
-  // Do a hard seek immediately and a follow-up check after the video
-  // decoder has had a moment to land on the new keyframe.
-  player.addEventListener('seeked', () => {
-    hardSync();
-    setTimeout(hardSync, 120);
-  });
-
+  player.addEventListener('pause', () => { video.pause(); video.playbackRate = 1; });
+  player.addEventListener('ended', () => { video.pause(); video.playbackRate = 1; });
+  player.addEventListener('seeked', () => { hardSync(); setTimeout(hardSync, 120); });
   const startDrift = () => {
     if (syncTimer) return;
     syncTimer = setInterval(() => { if (!player.paused) softSync(); }, SYNC_INTERVAL);
@@ -694,17 +744,11 @@ function attachVideoSync(video, player) {
   player.addEventListener('playing', startDrift);
   player.addEventListener('pause', stopDrift);
   player.addEventListener('ended', stopDrift);
-
-  // Expose a small debug helper for in-browser testing.
-  window.__syncDebug = () => ({
-    audio: player.currentTime,
-    video: video.currentTime,
-    err: player.currentTime - video.currentTime,
-    rate: video.playbackRate,
-    paused: player.paused,
-  });
 }
 
+// ═════════════════════════════════════════════════════════════════
+// Cut list refresh + playback index
+// ═════════════════════════════════════════════════════════════════
 function refreshFromCutList(newCutList) {
   cutList = newCutList;
   allSegments = [];
@@ -712,63 +756,234 @@ function refreshFromCutList(newCutList) {
   (cutList.ng_segments || []).forEach(s => { s._type = 'ng'; allSegments.push(s); });
   (cutList.silence_segments || []).forEach(s => { s._type = 'sil'; allSegments.push(s); });
   allSegments.sort((a, b) => a.start - b.start);
-  renderStats();
-  renderSegments();
-  renderTimeline();
-  renderBottomInfo();
+  totalDuration = cutList.summary.original_duration || 1;
+
   buildPlaybackIndex();
+  renderStats();
+  renderTimeline();
+  renderInspector();
+  updateMiniMap();
+  updateSubtitle();
 }
 
-function renderStats() {
-  const s = cutList.summary;
-  const suspectCount = s.suspect_words || 0;
-  document.getElementById('stats').innerHTML = `
-    <div class="stat"><div class="stat-label">Segments</div><div class="stat-val">${s.total_segments}</div></div>
-    <div class="stat"><div class="stat-label">DEL</div><div class="stat-val" style="color:var(--ng)">${s.ng_segments}</div></div>
-    <div class="stat"><div class="stat-label">교정</div><div class="stat-val" style="color:var(--fix)">${s.text_corrections}</div></div>
-    <div class="stat"><div class="stat-label">의심 단어</div><div class="stat-val" style="color:var(--fix)">${suspectCount}</div></div>
-    <div class="stat"><div class="stat-label">Est. duration</div><div class="stat-val">${fmtDur(s.estimated_duration)}</div></div>
-  `;
-  document.getElementById('duration-info').textContent =
-    `${fmtDur(s.original_duration)} raw → ${fmtDur(s.estimated_duration)} edited`;
-}
-
-function renderTimeline() {
-  const total = cutList.summary.original_duration || 1;
-  const tl = document.getElementById('timeline');
-  tl.innerHTML = '';
-  allSegments.forEach((seg, i) => {
-    const left = (seg.start / total * 100);
-    const width = (seg.duration / total * 100);
-    const div = document.createElement('div');
-    div.className = 'tl-seg';
-    const status = seg.status || seg._type;
-    const colors = {OK:'var(--ok)',FIX:'var(--ok)',NG:'var(--ng)',SILENCE:'var(--sil)',ok:'var(--ok)',ng:'var(--ng)',sil:'var(--sil)'};
-    div.style.cssText = `left:${left}%;width:${Math.max(width,0.3)}%;background:${colors[status]||'var(--sil)'}`;
-    div.onclick = (e) => { e.stopPropagation(); selectSegment(i); };
-    tl.appendChild(div);
+function buildPlaybackIndex() {
+  playbackIdxCache = [];
+  allCutRanges = [];
+  allSegments.forEach((s, i) => {
+    if (s._type === 'sil') return;
+    if (s.status === 'NG' || s._type === 'ng') return;
+    playbackIdxCache.push({ effStart: segPlaybackStart(s), end: segPlaybackEnd(s), listIdx: i });
+    for (const [cs, ce] of (s.cut_ranges || [])) allCutRanges.push([cs, ce]);
   });
-  // Playback cursor
-  const cursor = document.createElement('div');
-  cursor.className = 'tl-cursor';
-  cursor.id = 'tl-cursor';
-  cursor.style.left = '0%';
-  tl.appendChild(cursor);
-
-  // Background click → seek to that time (not a specific segment)
-  tl.onclick = (e) => {
-    if (!player || !player.duration) return;
-    const rect = tl.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    player.currentTime = ratio * (cutList.summary.original_duration || player.duration);
-  };
+  playbackIdxCache.sort((a, b) => a.effStart - b.effStart);
+  allCutRanges.sort((a, b) => a[0] - b[0]);
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+function segEffectiveStart(seg) {
+  return (seg.effective_start != null) ? seg.effective_start : seg.start;
+}
+function segPlaybackStart(seg) {
+  if (seg.cut_start != null) return seg.cut_start;
+  return segEffectiveStart(seg);
+}
+function segPlaybackEnd(seg) {
+  if (seg.cut_end != null) return seg.cut_end;
+  return seg.end;
+}
+
+function findCutRangeAt(t) {
+  for (const r of allCutRanges) {
+    if (r[0] > t) return null;
+    if (r[1] > t + 1e-4) return r;
+  }
+  return null;
+}
+
+function findPlayingIdx(t) {
+  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart <= t) { best = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  if (best < 0) return -1;
+  const c = playbackIdxCache[best];
+  return (t < c.end) ? c.listIdx : -1;
+}
+
+function nextOKStart(t) {
+  let lo = 0, hi = playbackIdxCache.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart > t) { found = mid; hi = mid - 1; }
+    else lo = mid + 1;
+  }
+  return (found < 0) ? null : playbackIdxCache[found].effStart;
+}
+
+function isInsideOkStrict(t) {
+  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (playbackIdxCache[mid].effStart <= t) { best = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  if (best < 0) return false;
+  return t < playbackIdxCache[best].end;
+}
+
+// ═════════════════════════════════════════════════════════════════
+// Edited-mode NG skip (audio master)
+// ═════════════════════════════════════════════════════════════════
+function maybeSkipNg() {
+  if (!editedPlaybackMode || !player || player.paused) return;
+  const t = player.currentTime;
+  const cr = findCutRangeAt(t);
+  if (cr) {
+    const now = Date.now();
+    if (now - lastJumpAt < 150) return;
+    if (cr[1] - t > 1e-3) { player.currentTime = cr[1]; lastJumpAt = now; }
+    return;
+  }
+  if (isInsideOkStrict(t)) return;
+  const now = Date.now();
+  if (now - lastJumpAt < 150) return;
+  const jumpTo = nextOKStart(t);
+  if (jumpTo == null) { player.pause(); return; }
+  if (jumpTo - t > 1e-3) { player.currentTime = jumpTo; lastJumpAt = now; }
+}
+
+let playbackTickRaf = 0;
+function startPlaybackTick() {
+  if (playbackTickRaf) return;
+  const tick = () => {
+    if (!player || player.paused) { playbackTickRaf = 0; return; }
+    maybeSkipNg();
+    playbackTickRaf = requestAnimationFrame(tick);
+  };
+  playbackTickRaf = requestAnimationFrame(tick);
+}
+
+function toggleEditedMode() {
+  editedPlaybackMode = !editedPlaybackMode;
+  updateEditedBtn();
+  if (editedPlaybackMode) maybeSkipNg();
+}
+
+function updateEditedBtn() {
+  const btn = document.getElementById('edited-btn');
+  if (editedPlaybackMode) {
+    btn.textContent = '편집본 ON';
+    btn.classList.add('btn-primary');
+  } else {
+    btn.textContent = '원본 재생';
+    btn.classList.remove('btn-primary');
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════
+// onTimeUpdate — single entry for high-frequency UI updates
+// ═════════════════════════════════════════════════════════════════
+let lastSyncMs = 0;
+const SYNC_INTERVAL_MS = 80;
+function onTimeUpdate() {
+  maybeSkipNg();
+  updatePlayheadOnly();
+  const now = performance.now();
+  if (now - lastSyncMs < SYNC_INTERVAL_MS) return;
+  lastSyncMs = now;
+  updateTimeDisplay();
+  updateSubtitle();
+  syncCurrentPlaying();
+  updateMiniCursor();
+}
+
+function updatePlayheadOnly() {
+  if (!player) return;
+  const t = player.currentTime || 0;
+  const ph = document.getElementById('tl-playhead');
+  ph.style.left = (t * pxPerSec) + 'px';
+  // Keep playhead in view — auto-follow unless user recently panned/zoomed
+  if (!player.paused && !userInteractingUntil) maybeFollowPlayhead(t);
+}
+
+let userInteractingUntil = 0;
+function markUserInteraction(durMs=1500) {
+  userInteractingUntil = performance.now() + durMs;
+  setTimeout(() => { if (performance.now() >= userInteractingUntil) userInteractingUntil = 0; }, durMs);
+}
+
+function maybeFollowPlayhead(t) {
+  const vp = document.getElementById('tl-viewport');
+  const tlContent = document.getElementById('tl-content');
+  const pxLeft = -parseFloat(tlContent.style.marginLeft || 0);
+  const viewW = vp.clientWidth;
+  const phPx = t * pxPerSec;
+  // If playhead is off-screen right, scroll so it sits at 20% from left edge
+  if (phPx > pxLeft + viewW * 0.9 || phPx < pxLeft) {
+    setScrollPx(Math.max(0, phPx - viewW * 0.2));
+  }
+}
+
+function syncCurrentPlaying() {
+  // Currently-playing index is tracked for state only — no visual highlight
+  // on the segment block (the playhead line is the sole "where we are" cue).
+  const t = player.currentTime;
+  currentPlayingIdx = findPlayingIdx(t);
+}
+
+function updateTimeDisplay() {
+  if (!player) return;
+  const cur = player.currentTime || 0;
+  const tot = player.duration || totalDuration;
+  document.getElementById('time-display').innerHTML =
+    `<b>${fmtTC(cur)}</b> / ${fmtTC(tot)}`;
+}
+
+function fmtTC(s) {
+  if (!isFinite(s)) return '0:00.0';
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return `${m}:${sec.toFixed(1).padStart(4,'0')}`;
+}
+
+// ═════════════════════════════════════════════════════════════════
+// Subtitle overlay
+// ═════════════════════════════════════════════════════════════════
+function updateSubtitle() {
+  const el = document.getElementById('subtitle');
+  if (!player) return;
+  const t = player.currentTime;
+
+  // Which segment contains t (including NG, SILENCE for non-edited mode)?
+  let seg = null;
+  let status = null;
+  if (editedPlaybackMode) {
+    const idx = findPlayingIdx(t);
+    if (idx >= 0) { seg = allSegments[idx]; status = seg.status || 'OK'; }
+  } else {
+    // Linear scan is fine for modest counts
+    for (const s of allSegments) {
+      if (s.start <= t && t < s.end) { seg = s; status = s.status || (s._type === 'ng' ? 'NG' : s._type === 'sil' ? 'SILENCE' : 'OK'); break; }
+    }
+  }
+
+  if (!seg || status === 'SILENCE' || !(seg.text || seg.original_text || seg.corrected_text)) {
+    el.classList.add('hidden');
+    el.textContent = '—';
+    return;
+  }
+
+  let body = '';
+  if (status === 'NG') {
+    body = `<span class="tag ng">DEL</span>` + escapeHtml(seg.text || seg.original_text || '');
+  } else if (seg.corrections && seg.corrections.length) {
+    body = renderCorrectedText(seg);
+  } else {
+    body = escapeHtml(seg.text || seg.original_text || '');
+  }
+  el.innerHTML = body;
+  el.classList.remove('hidden');
 }
 
 function renderCorrectedText(seg) {
@@ -776,7 +991,7 @@ function renderCorrectedText(seg) {
   if (seg.corrections && seg.corrections.length) {
     seg.corrections.forEach(c => {
       const fixed = escapeHtml(c.fixed || '');
-      if (fixed) html = html.replace(fixed, `<ins>${fixed}</ins>`);
+      if (fixed && html.indexOf(fixed) !== -1) html = html.replace(fixed, `<ins>${fixed}</ins>`);
     });
   }
   return html;
@@ -787,1043 +1002,642 @@ function renderOriginalText(seg) {
   if (seg.corrections && seg.corrections.length) {
     seg.corrections.forEach(c => {
       const orig = escapeHtml(c.original || '');
-      if (orig) html = html.replace(orig, `<del>${orig}</del>`);
+      if (orig && html.indexOf(orig) !== -1) html = html.replace(orig, `<del>${orig}</del>`);
     });
   }
   return html;
 }
 
 function renderWordsWithSuspect(seg) {
-  // Word-level rendering: suspect words get .sus-word, reprocessed words get .rep-word.
   const words = seg.words || [];
-  const suspect = new Set(seg.suspect_word_indices || []);
-  const reprocessed = new Set(seg.reprocessed_word_indices || []);
+  const sus = new Set(seg.suspect_word_indices || []);
+  const rep = new Set(seg.reprocessed_word_indices || []);
   if (!words.length) return escapeHtml(seg.text || seg.original_text || '');
   return words.map((w, i) => {
     const dur = (w.end - w.start).toFixed(2);
-    if (suspect.has(i)) {
-      return `<span class="sus-word" title="duration ${dur}s — possible hidden retake">${escapeHtml(w.word)}</span>`;
-    }
-    if (reprocessed.has(i)) {
-      return `<span class="rep-word" title="재처리됨 (${dur}s)">${escapeHtml(w.word)}</span>`;
-    }
+    if (sus.has(i)) return `<span class="sus-word" title="의심 ${dur}s">${escapeHtml(w.word)}</span>`;
+    if (rep.has(i)) return `<span class="rep-word" title="재처리 ${dur}s">${escapeHtml(w.word)}</span>`;
     return `<span>${escapeHtml(w.word)}</span>`;
   }).join(' ');
 }
 
-function renderSegments() {
-  const list = document.getElementById('seg-list');
-  list.innerHTML = '';
-  allSegments.forEach((seg, i) => {
-    const status = seg.status || (seg._type === 'ng' ? 'NG' : seg._type === 'sil' ? 'SILENCE' : 'OK');
-    const isNg = status === 'NG';
-    const isFix = status === 'FIX';
-    const isSil = status === 'SILENCE';
-    const hasCutRanges = (seg.cut_ranges && seg.cut_ranges.length > 0);
-    // EDIT covers two user-driven cases: a fully NG segment toggled by hand,
-    // or an OK/FIX segment with one or more cut_ranges (sub-segment slices).
-    const isManualCut = (isNg && seg.reason === 'manual') || (!isNg && hasCutRanges);
-    const hasCorrections = isFix && seg.corrections && seg.corrections.length;
-
-    const suspectIndices = seg.suspect_word_indices || [];
-    const hasSuspect = !isSil && suspectIndices.length > 0;
-    const reprocessedIndices = seg.reprocessed_word_indices || [];
-    const hasReprocessed = !isSil && reprocessedIndices.length > 0;
-
-    const row = document.createElement('div');
-    row.className = 'seg-row';
-    row.dataset.segIdx = i;
-    if (i === selectedIdx) row.classList.add('active');
-    if (i === currentPlayingIdx) row.classList.add('playing');
-    if (hasSuspect && !isNg) row.classList.add('has-sus');
-    if (hasReprocessed && !isNg) row.classList.add('has-rep');
-    if (i === editingIdx) row.classList.add('editing');
-    row.onclick = () => selectSegment(i);
-
-    // FIX is visually OK (only inline ins/del highlights mark corrections)
-    const barColor = isManualCut ? 'var(--accent)'
-                   : isNg ? 'var(--ng)'
-                   : isSil ? 'var(--sil)' : 'var(--ok)';
-    const pillClass = isManualCut ? 'pill-edit'
-                    : isNg ? 'pill-ng'
-                    : isSil ? 'pill-sil' : 'pill-ok';
-    const pillLabel = isManualCut ? 'EDIT'
-                    : isNg ? 'DEL'
-                    : isSil ? 'SIL' : 'OK';
-
-    let textHtml = '';
-    if (isSil) {
-      textHtml = `<span style="color:var(--fg3)">silence (${seg.duration.toFixed(1)}s → 0.3s)</span>`;
-    } else if (hasCorrections && !seg._showOriginal) {
-      textHtml = renderCorrectedText(seg);
-    } else if (hasCorrections && seg._showOriginal) {
-      textHtml = renderOriginalText(seg);
-    } else if (hasSuspect || hasReprocessed) {
-      textHtml = renderWordsWithSuspect(seg);
-    } else {
-      textHtml = escapeHtml(seg.text || seg.original_text || '');
-    }
-
-    const susBadge = (hasSuspect && !isNg)
-      ? `<span class="sus-badge" title="${suspectIndices.length} suspect word(s)">⚠ ${suspectIndices.length}</span>`
-      : '';
-    const repBadge = (hasReprocessed && !isNg)
-      ? `<span class="rep-badge" title="${reprocessedIndices.length}개 단어 재처리됨">✦ ${reprocessedIndices.length}</span>`
-      : '';
-
-    let actions = '';
-    if (hasCorrections) {
-      const toggleLabel = seg._showOriginal ? '교정본' : '원본';
-      const toggleActive = seg._showOriginal ? ' active' : '';
-      actions += `<button class="seg-btn seg-btn-toggle${toggleActive}" onclick="event.stopPropagation();toggleOriginal(${i})">${toggleLabel}</button>`;
-    }
-    if (!isSil && (seg.words && seg.words.length > 0)) {
-      const editActive = (i === editingIdx) ? ' active' : '';
-      actions += `<button class="seg-btn seg-btn-edit${editActive}" onclick="event.stopPropagation();openEditor(${i})">편집</button>`;
-    }
-    if (isNg) {
-      actions += `<button class="seg-btn seg-btn-ok" onclick="event.stopPropagation();toggleStatus(${i},'OK')">OK</button>`;
-    } else if (!isSil) {
-      // Merge button: absorb this OK/FIX row into the previous OK/FIX row.
-      // Scan backward in the rendered list (allSegments) — skip SILENCE rows
-      // (server drops them), block on NG rows. Disabled when no predecessor.
-      let prevMergeableIdx = -1;
-      for (let j = i - 1; j >= 0; j--) {
-        const prev = allSegments[j];
-        const prevStatus = prev.status || (prev._type === 'ng' ? 'NG' : prev._type === 'sil' ? 'SILENCE' : 'OK');
-        if (prevStatus === 'SILENCE') continue;
-        if (prevStatus === 'NG') { prevMergeableIdx = -1; break; }
-        prevMergeableIdx = j;
-        break;
-      }
-      const canMerge = prevMergeableIdx >= 0;
-      actions += `<button class="seg-btn seg-btn-merge" ${canMerge ? '' : 'disabled'} title="앞 문장과 합치기" onclick="event.stopPropagation();handleMerge(${prevMergeableIdx})">↑ 합치기</button>`;
-      actions += `<button class="seg-btn seg-btn-ng" onclick="event.stopPropagation();toggleStatus(${i},'NG')">DEL</button>`;
-    }
-
-    // Use effective_start in the displayed timestamp when available
-    const displayStart = (seg.effective_start != null) ? seg.effective_start : seg.start;
-
-    row.innerHTML = `
-      <div class="seg-bar" style="background:${barColor}"></div>
-      <div class="seg-body">
-        <span class="pill ${pillClass}">${pillLabel}</span>
-        ${susBadge}${repBadge}
-        <span class="seg-time">${fmtTime(displayStart)} ~ ${fmtTime(seg.end)}</span>
-        <span class="seg-text ${isNg ? 'ng-dim' : ''}">${textHtml}</span>
-        <span class="seg-dur">${fmtDur(seg.duration)}</span>
-        <div class="seg-actions">${actions}</div>
-      </div>
-    `;
-    list.appendChild(row);
-
-    if (i === editingIdx) {
-      list.appendChild(buildEditorPanel(seg, i));
-    }
-  });
-  // After re-rendering, restore the slicing mask if one is active
-  if (editingIdx >= 0 && editingMaskT1 != null && editingMaskT2 != null) {
-    drawCutMask();
-  }
-}
-
-function buildEditorPanel(seg, segIdx) {
-  const words = seg.words || [];
-  const suspect = new Set(seg.suspect_word_indices || []);
-  const reprocessed = new Set(seg.reprocessed_word_indices || []);
-  const editor = document.createElement('div');
-  editor.className = 'seg-editor';
-  editor.onclick = (e) => e.stopPropagation();
-
-  let trackInnerHtml = '';
-  let segStart = seg.start;
-  let segEnd = seg.end;
-  if (words.length) {
-    segStart = words[0].start;
-    segEnd = words[words.length - 1].end;
-    const totalDur = Math.max(segEnd - segStart, 0.001);
-
-    // Group consecutive indices into ranges helper
-    function toRanges(indices) {
-      if (!indices.length) return [];
-      const sorted = indices.slice().sort((a, b) => a - b);
-      const ranges = [];
-      let a = sorted[0], prev = sorted[0];
-      for (let k = 1; k < sorted.length; k++) {
-        if (sorted[k] === prev + 1) { prev = sorted[k]; }
-        else { ranges.push([a, prev]); a = prev = sorted[k]; }
-      }
-      ranges.push([a, prev]);
-      return ranges;
-    }
-
-    const susHtml = toRanges(seg.suspect_word_indices || []).map(([a, b]) => {
-      const t1 = words[a].start;
-      const t2 = words[b].end;
-      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
-      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
-      const dur = (t2 - t1).toFixed(2);
-      return `<div class="sus-region" style="left:${left}%;width:${width}%">
-                <span class="sus-region-label">⚠ ${dur}s</span>
-              </div>`;
-    }).join('');
-
-    const repHtml = toRanges(seg.reprocessed_word_indices || []).map(([a, b]) => {
-      const t1 = words[a].start;
-      const t2 = words[b].end;
-      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
-      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
-      const dur = (t2 - t1).toFixed(2);
-      return `<div class="rep-region" style="left:${left}%;width:${width}%">
-                <span class="rep-region-label">✦ ${dur}s</span>
-              </div>`;
-    }).join('');
-
-    // Persisted cut_ranges from previous edits
-    const cutHtml = (seg.cut_ranges || []).map(([cs, ce]) => {
-      const t1 = Math.max(cs, segStart);
-      const t2 = Math.min(ce, segEnd);
-      if (t2 <= t1) return '';
-      const left = ((t1 - segStart) / totalDur * 100).toFixed(3);
-      const width = ((t2 - t1) / totalDur * 100).toFixed(3);
-      const dur = (t2 - t1).toFixed(2);
-      return `<div class="cut-region" style="left:${left}%;width:${width}%">
-                <span class="cut-region-label">✂ ${dur}s</span>
-              </div>`;
-    }).join('');
-
-    trackInnerHtml = susHtml + repHtml + cutHtml;
-  }
-
-  const hasMask = editingMaskT1 != null && editingMaskT2 != null
-    && (editingMaskT2 - editingMaskT1) > 1e-3;
-  const totalDurStr = (segEnd - segStart).toFixed(2);
-
-  // Padding controls — only for OK/FIX segments (those have cut_start/cut_end).
-  let paddingHtml = '';
-  if (seg.cut_start != null && seg.cut_end != null) {
-    const effStart = (seg.effective_start != null) ? seg.effective_start : seg.start;
-    const headMs = Math.max(0, Math.round((effStart - seg.cut_start) * 1000));
-    const tailMs = Math.max(0, Math.round((seg.cut_end - seg.end) * 1000));
-    const headExtra = Math.round((seg.head_extra || 0) * 1000);
-    const tailExtra = Math.round((seg.tail_extra || 0) * 1000);
-    const headExtraStr = headExtra > 0 ? ` (+${headExtra})` : '';
-    const tailExtraStr = tailExtra > 0 ? ` (+${tailExtra})` : '';
-    const hasExtras = headExtra > 0 || tailExtra > 0;
-    paddingHtml = `
-      <div class="editor-row">
-        <div class="editor-label">Padding 조정 (50ms 단위, 실제 적용된 값 표시)</div>
-        <div class="padding-controls">
-          <div class="padding-control">
-            <span class="pad-side-label">머리</span>
-            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('head',-0.05)">−</button>
-            <span class="pad-value">${headMs}ms${headExtraStr}</span>
-            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('head',0.05)">+</button>
-          </div>
-          <div class="padding-control">
-            <span class="pad-side-label">꼬리</span>
-            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('tail',-0.05)">−</button>
-            <span class="pad-value">${tailMs}ms${tailExtraStr}</span>
-            <button class="pad-btn" onclick="event.stopPropagation();adjustPadding('tail',0.05)">+</button>
-          </div>
-          <button class="btn-pad-reset" ${hasExtras ? '' : 'disabled'} onclick="event.stopPropagation();resetPadding()">초기화</button>
-        </div>
-      </div>
-    `;
-  }
-
-  editor.innerHTML = `
-    <div class="editor-row">
-      <div class="editor-label">바 위에서 마우스를 드래그해 <strong style="color:var(--ng)">잘라낼 시간 구간</strong>을 그리세요 (주황 = 의심 영역, 빨강 = 잘릴 영역)</div>
-      <div class="word-bar" onpointerdown="onWordBarPointerDown(event)">
-        <div class="word-bar-track">${trackInnerHtml}</div>
-      </div>
-      <div class="word-bar-axis">
-        <span>${segStart.toFixed(2)}s</span>
-        <span>${totalDurStr}s 길이</span>
-        <span>${segEnd.toFixed(2)}s</span>
-      </div>
-    </div>
-    <div class="editor-row">
-      <div class="editor-label">텍스트 수정</div>
-      <textarea class="edit-textarea" oninput="updateEditTextDraft(this.value)" onclick="event.stopPropagation()">${escapeHtml(editingTextDraft)}</textarea>
-    </div>
-    ${paddingHtml}
-    <div class="editor-actions">
-      <button class="btn-preview" onclick="event.stopPropagation();playPreviewWithCut()">잘린 결과 미리듣기</button>
-      <button class="btn-cut" ${hasMask ? '' : 'disabled'} onclick="event.stopPropagation();applyCutRange()">✂ 이 구간 잘라내기</button>
-      <button class="btn-save" onclick="event.stopPropagation();applyTextEdit()">텍스트 저장</button>
-      <button onclick="event.stopPropagation();closeEditor()">취소</button>
-    </div>
+// ═════════════════════════════════════════════════════════════════
+// Topbar stats
+// ═════════════════════════════════════════════════════════════════
+function renderStats() {
+  const s = cutList.summary;
+  document.getElementById('duration-info').textContent =
+    `${fmtDur(s.original_duration)} → ${fmtDur(s.estimated_duration)}`;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat ok"><b>${s.ok_segments}</b> OK</div>
+    <div class="stat ng"><b>${s.ng_segments}</b> DEL</div>
+    <div class="stat fix"><b>${s.text_corrections}</b> 교정</div>
+    <div class="stat"><b>${s.silence_segments}</b> SIL</div>
+    <div class="stat fix"><b>${s.suspect_words || 0}</b> 의심</div>
   `;
-  return editor;
 }
 
-function openEditor(i) {
-  if (editingIdx === i) {
-    closeEditor();
-    return;
-  }
-  editingIdx = i;
-  editingMaskT1 = null;
-  editingMaskT2 = null;
-  const seg = allSegments[i];
-  editingTextDraft = seg.text || seg.original_text || '';
-  if (seg.corrections && seg.corrections.length && seg.corrections[0].fixed) {
-    editingTextDraft = seg.corrections[0].fixed;
-  }
-  renderSegments();
-}
+// ═════════════════════════════════════════════════════════════════
+// Timeline rendering
+// ═════════════════════════════════════════════════════════════════
+function renderTimeline() {
+  const content = document.getElementById('tl-content');
+  const track = document.getElementById('tl-track');
+  const ruler = document.getElementById('tl-ruler');
 
-function closeEditor() {
-  editingIdx = -1;
-  editingMaskT1 = null;
-  editingMaskT2 = null;
-  editingTextDraft = '';
-  cancelRenderedPreview();
-  renderSegments();
-}
+  const widthPx = Math.max(1, totalDuration * pxPerSec);
+  content.style.width = widthPx + 'px';
 
-// ── Time-range slicing on the word bar ─────────────────────────────
-let isSlicing = false;
-let sliceAnchorTime = 0;
-let sliceSegStart = 0;
-let sliceSegEnd = 0;
-let sliceBarRect = null;
-
-function onWordBarPointerDown(event) {
-  if (editingIdx < 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-  const seg = allSegments[editingIdx];
-  const words = seg.words || [];
-  if (!words.length) return;
-
-  sliceSegStart = words[0].start;
-  sliceSegEnd = words[words.length - 1].end;
-
-  const barEl = event.currentTarget;
-  sliceBarRect = barEl.getBoundingClientRect();
-  const t = pixelToTime(event.clientX);
-  sliceAnchorTime = t;
-  editingMaskT1 = t;
-  editingMaskT2 = t;
-  isSlicing = true;
-
-  try { barEl.setPointerCapture(event.pointerId); } catch (_) {}
-
-  drawCutMask();
-
-  const onMove = (e) => {
-    if (!isSlicing) return;
-    const cur = pixelToTime(e.clientX);
-    editingMaskT1 = Math.min(sliceAnchorTime, cur);
-    editingMaskT2 = Math.max(sliceAnchorTime, cur);
-    drawCutMask();
-  };
-  const onUp = (e) => {
-    if (!isSlicing) return;
-    isSlicing = false;
-    document.removeEventListener('pointermove', onMove);
-    document.removeEventListener('pointerup', onUp);
-    document.removeEventListener('pointercancel', onUp);
-    try { barEl.releasePointerCapture(e.pointerId); } catch (_) {}
-  };
-  document.addEventListener('pointermove', onMove);
-  document.addEventListener('pointerup', onUp);
-  document.addEventListener('pointercancel', onUp);
-}
-
-function pixelToTime(clientX) {
-  if (!sliceBarRect) return sliceSegStart;
-  const ratio = (clientX - sliceBarRect.left) / sliceBarRect.width;
-  const clamped = Math.max(0, Math.min(1, ratio));
-  return sliceSegStart + clamped * (sliceSegEnd - sliceSegStart);
-}
-
-function drawCutMask() {
-  const editorEl = document.querySelector('.seg-editor');
-  if (!editorEl) return;
-  const barEl = editorEl.querySelector('.word-bar');
-  if (!barEl) return;
-  if (editingMaskT1 == null || editingMaskT2 == null) {
-    const m = barEl.querySelector('.cut-mask');
-    if (m) m.remove();
-    refreshEditorButtons();
-    return;
+  // Ruler ticks
+  ruler.innerHTML = '';
+  const {majorEvery, minorEvery} = pickTickInterval(pxPerSec);
+  for (let t = 0; t <= totalDuration + 0.001; t += minorEvery) {
+    const snapped = Math.round(t / minorEvery) * minorEvery;
+    const isMajor = Math.abs(snapped / majorEvery - Math.round(snapped / majorEvery)) < 1e-6;
+    const tick = document.createElement('div');
+    tick.className = 'tl-tick ' + (isMajor ? 'major' : 'minor');
+    tick.style.left = (snapped * pxPerSec) + 'px';
+    if (isMajor) tick.textContent = fmtClock(snapped);
+    ruler.appendChild(tick);
+    if (snapped + minorEvery > totalDuration + minorEvery) break;
   }
 
-  let mask = barEl.querySelector('.cut-mask');
-  if (!mask) {
-    mask = document.createElement('div');
-    mask.className = 'cut-mask';
-    mask.innerHTML = `
-      <span class="cut-mask-time left"></span>
-      <span class="cut-mask-label">✂ 잘라낼 구간</span>
-      <span class="cut-mask-time right"></span>
+  // Segment blocks
+  track.innerHTML = '';
+  allSegments.forEach((seg, i) => {
+    const status = statusOf(seg);
+    const isNg = status === 'NG';
+    const isSil = status === 'SILENCE';
+    const isFix = status === 'FIX';
+    const isManualCut = (isNg && seg.reason === 'manual') ||
+                        (!isNg && !isSil && seg.cut_ranges && seg.cut_ranges.length > 0);
+
+    const div = document.createElement('div');
+    div.className = 'tl-seg ' + (
+      isManualCut && !isNg ? 'edit' :
+      isNg ? 'ng' : isSil ? 'sil' : isFix ? 'fix' : 'ok'
+    );
+    div.dataset.idx = i;
+    if (i === selectedIdx) div.classList.add('selected');
+
+    const leftPx = seg.start * pxPerSec;
+    const widthPx2 = Math.max(2, seg.duration * pxPerSec);
+    div.style.left = leftPx + 'px';
+    div.style.width = widthPx2 + 'px';
+
+    if (widthPx2 < 40) div.classList.add('narrow');
+    if (widthPx2 < 18) div.classList.add('tiny');
+
+    const pill = isManualCut && !isNg ? 'EDIT' :
+                 isNg ? 'DEL' : isSil ? 'SIL' : isFix ? 'FIX' : 'OK';
+    const label = isSil ? `silence · ${seg.duration.toFixed(1)}s`
+                       : escapeHtml((seg.text || seg.original_text || '').slice(0, 60));
+
+    div.innerHTML = `
+      <div class="tl-seg-inner">
+        <div class="tl-seg-top">${pill} · ${seg.duration.toFixed(1)}s</div>
+        <div class="tl-seg-text">${label}</div>
+      </div>
     `;
-    barEl.appendChild(mask);
-  }
 
-  const seg = allSegments[editingIdx];
-  const words = seg.words || [];
-  const segStart = words.length ? words[0].start : seg.start;
-  const segEnd = words.length ? words[words.length - 1].end : seg.end;
-  const totalDur = Math.max(segEnd - segStart, 0.001);
-  const t1 = editingMaskT1, t2 = editingMaskT2;
-  const leftPct = ((t1 - segStart) / totalDur) * 100;
-  const widthPct = ((t2 - t1) / totalDur) * 100;
-  mask.style.left = leftPct.toFixed(3) + '%';
-  mask.style.width = widthPct.toFixed(3) + '%';
-  mask.querySelector('.cut-mask-time.left').textContent = t1.toFixed(2) + 's';
-  mask.querySelector('.cut-mask-time.right').textContent = t2.toFixed(2) + 's';
+    // Cut-range shading within this seg
+    if (seg.cut_ranges && seg.cut_ranges.length) {
+      for (const [cs, ce] of seg.cut_ranges) {
+        const a = Math.max(cs, seg.start);
+        const b = Math.min(ce, seg.end);
+        if (b <= a) continue;
+        const cut = document.createElement('div');
+        cut.className = 'tl-seg-cut';
+        cut.style.left = ((a - seg.start) * pxPerSec) + 'px';
+        cut.style.width = ((b - a) * pxPerSec) + 'px';
+        div.appendChild(cut);
+      }
+    }
+    // Suspect-word highlights
+    if (!isNg && !isSil && seg.suspect_word_indices && seg.words) {
+      for (const wi of seg.suspect_word_indices) {
+        const w = seg.words[wi];
+        if (!w) continue;
+        const susDiv = document.createElement('div');
+        susDiv.className = 'tl-seg-sus';
+        susDiv.style.left = ((w.start - seg.start) * pxPerSec) + 'px';
+        susDiv.style.width = Math.max(3, (w.end - w.start) * pxPerSec) + 'px';
+        div.appendChild(susDiv);
+      }
+    }
 
-  refreshEditorButtons();
-}
+    track.appendChild(div);
 
-function refreshEditorButtons() {
-  const editorEl = document.querySelector('.seg-editor');
-  if (!editorEl) return;
-  const hasMask = editingMaskT1 != null && editingMaskT2 != null
-    && (editingMaskT2 - editingMaskT1) > 1e-3;
-  const cutBtn = editorEl.querySelector('.btn-cut');
-  if (cutBtn) cutBtn.disabled = !hasMask;
-}
-
-function updateEditorPlayhead() {
-  if (editingIdx < 0 || !player) return;
-  const editorEl = document.querySelector('.seg-editor');
-  if (!editorEl) return;
-  const seg = allSegments[editingIdx];
-  const words = seg.words || [];
-  if (!words.length) return;
-  const segStart = words[0].start;
-  const segEnd = words[words.length - 1].end;
-  const t = player.currentTime;
-
-  const barEl = editorEl.querySelector('.word-bar');
-  if (!barEl) return;
-  let playhead = barEl.querySelector('.word-bar-playhead');
-  if (t < segStart - 0.05 || t > segEnd + 0.05) {
-    if (playhead) playhead.style.display = 'none';
-    return;
-  }
-  if (!playhead) {
-    playhead = document.createElement('div');
-    playhead.className = 'word-bar-playhead';
-    barEl.appendChild(playhead);
-  }
-  playhead.style.display = '';
-  const totalDur = Math.max(segEnd - segStart, 0.001);
-  const ratio = Math.max(0, Math.min(1, (t - segStart) / totalDur));
-  playhead.style.left = (ratio * 100).toFixed(3) + '%';
-}
-
-function updateEditTextDraft(value) {
-  editingTextDraft = value;
-}
-
-async function applyCutRange() {
-  if (editingIdx < 0) return;
-  if (editingMaskT1 == null || editingMaskT2 == null) return;
-  if (editingMaskT2 <= editingMaskT1 + 1e-3) return;
-  const seg = allSegments[editingIdx];
-
-  const resp = await fetch('/api/excise-time-range', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      start: seg.start,
-      t_start: editingMaskT1,
-      t_end: editingMaskT2,
-      reason: 'manual',
-    }),
+    // Head/tail padding boxes: render BEHIND the segment (z:1 via CSS)
+    // so the user can see how far cut_start / cut_end extend beyond the
+    // actual speech boundaries. Only OK/FIX carry cut_start/cut_end.
+    if (!isNg && !isSil && seg.cut_start != null && seg.cut_end != null) {
+      // Head: positive padding = dashed extension before seg.start.
+      //       Negative (trim-into-word) = red sliver overlay inside the seg.
+      const headDelta = seg.start - seg.cut_start;
+      if (headDelta > 1e-3) {
+        const ph = document.createElement('div');
+        ph.className = 'tl-pad head';
+        const padW = headDelta * pxPerSec;
+        ph.style.left = (seg.cut_start * pxPerSec) + 'px';
+        ph.style.width = Math.max(1, padW) + 'px';
+        if (padW >= 24) ph.innerHTML = `<div class="tl-pad-label">머리 ${Math.round(headDelta*1000)}ms</div>`;
+        track.appendChild(ph);
+      } else if (headDelta < -1e-3) {
+        const ph = document.createElement('div');
+        ph.className = 'tl-pad-trim head';
+        const trimW = (-headDelta) * pxPerSec;
+        ph.style.left = (seg.start * pxPerSec) + 'px';
+        ph.style.width = Math.max(1, trimW) + 'px';
+        if (trimW >= 24) ph.innerHTML = `<div class="tl-pad-label">−${Math.round((-headDelta)*1000)}ms</div>`;
+        track.appendChild(ph);
+      }
+      // Tail: same logic, mirrored.
+      const tailDelta = seg.cut_end - seg.end;
+      if (tailDelta > 1e-3) {
+        const pt = document.createElement('div');
+        pt.className = 'tl-pad tail';
+        const padW = tailDelta * pxPerSec;
+        pt.style.left = (seg.end * pxPerSec) + 'px';
+        pt.style.width = Math.max(1, padW) + 'px';
+        if (padW >= 24) pt.innerHTML = `<div class="tl-pad-label">꼬리 ${Math.round(tailDelta*1000)}ms</div>`;
+        track.appendChild(pt);
+      } else if (tailDelta < -1e-3) {
+        const pt = document.createElement('div');
+        pt.className = 'tl-pad-trim tail';
+        const trimW = (-tailDelta) * pxPerSec;
+        pt.style.left = (seg.cut_end * pxPerSec) + 'px';
+        pt.style.width = Math.max(1, trimW) + 'px';
+        if (trimW >= 24) pt.innerHTML = `<div class="tl-pad-label">−${Math.round((-tailDelta)*1000)}ms</div>`;
+        track.appendChild(pt);
+      }
+    }
   });
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    closeEditor();
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn();
-  } else {
-    alert('컷 적용 실패: ' + (result.error || 'unknown'));
-  }
+
+  // Position playhead
+  updatePlayheadOnly();
+  document.getElementById('zoom-readout').textContent =
+    `${pxPerSec.toFixed(pxPerSec < 10 ? 1 : 0)} px/s`;
 }
 
-async function adjustPadding(side, delta) {
-  if (editingIdx < 0) return;
-  const seg = allSegments[editingIdx];
-  if (seg.cut_start == null) return;
-  const resp = await fetch('/api/adjust-padding', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({start: seg.start, action: 'adjust', side, delta}),
-  });
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn();
-  } else {
-    alert('Padding 조정 실패: ' + (result.error || 'unknown'));
+function pickTickInterval(px) {
+  // Aim for minor ticks ~30-60px apart
+  const candidates = [0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60, 120, 300];
+  let minor = 1, major = 5;
+  for (const c of candidates) {
+    if (c * px >= 25) { minor = c; break; }
   }
+  const majorCandidates = [minor * 5, minor * 4, minor * 2];
+  major = majorCandidates.find(m => m * px >= 100) || minor * 5;
+  return {minorEvery: minor, majorEvery: major};
 }
 
-async function resetPadding() {
-  if (editingIdx < 0) return;
-  const seg = allSegments[editingIdx];
-  if (seg.cut_start == null) return;
-  const resp = await fetch('/api/adjust-padding', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({start: seg.start, action: 'reset'}),
-  });
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn();
-  } else {
-    alert('Padding 초기화 실패: ' + (result.error || 'unknown'));
-  }
+function fmtClock(s) {
+  if (s < 60) return s.toFixed(s < 1 ? 1 : 0) + 's';
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2,'0')}`;
 }
 
-async function applyTextEdit() {
-  if (editingIdx < 0) return;
-  const seg = allSegments[editingIdx];
-  const original = seg.text || seg.original_text || '';
-  if (editingTextDraft === original) {
-    closeEditor();
-    return;
-  }
-  const corrections = editingTextDraft.trim()
-    ? [{original, fixed: editingTextDraft}]
-    : [];
-  const resp = await fetch('/api/update-segment', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      start: seg.start,
-      corrected_text: editingTextDraft,
-      corrections: corrections,
-    }),
-  });
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    closeEditor();
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn();
-  } else {
-    alert('텍스트 저장 실패: ' + (result.error || 'unknown'));
-  }
+function statusOf(seg) {
+  return seg.status || (seg._type === 'ng' ? 'NG' : seg._type === 'sil' ? 'SILENCE' : 'OK');
 }
 
-// ── Chunked preview playback (RAF-driven for smooth jumps) ──────────
-let previewPlayback = null;  // {chunks, chunkIdx, raf, restoreEdited}
-
-function computePreviewChunks(words, seg) {
-  // Build [start, end] chunks for preview playback. Mirrors the backend
-  // expand_cut_range_chunks logic so the preview matches the final ffmpeg
-  // output bit-for-bit. Handles persisted cut_ranges + the in-progress
-  // slicing mask in one pass.
-  const segStart = words[0].start;
-  const segEnd = words[words.length - 1].end;
-
-  const all = [];
-  for (const [a, b] of (seg && seg.cut_ranges) || []) {
-    all.push([a, b]);
-  }
-  if (editingMaskT1 != null && editingMaskT2 != null
-      && editingMaskT2 > editingMaskT1 + 1e-3) {
-    all.push([editingMaskT1, editingMaskT2]);
-  }
-  if (!all.length) return [[segStart, segEnd]];
-
-  // Clamp + sort + merge
-  const clipped = all.map(([a, b]) => [Math.max(a, segStart), Math.min(b, segEnd)])
-                     .filter(([a, b]) => b > a + 1e-4)
-                     .sort((x, y) => x[0] - y[0]);
-  if (!clipped.length) return [[segStart, segEnd]];
-  const merged = [clipped[0].slice()];
-  for (let i = 1; i < clipped.length; i++) {
-    const last = merged[merged.length - 1];
-    const cur = clipped[i];
-    if (cur[0] <= last[1] + 1e-3) last[1] = Math.max(last[1], cur[1]);
-    else merged.push(cur.slice());
-  }
-
-  // Complement of merged within [segStart, segEnd]
-  const chunks = [];
-  let cursor = segStart;
-  for (const [cs, ce] of merged) {
-    if (cs > cursor + 1e-3) chunks.push([cursor, cs]);
-    cursor = Math.max(cursor, ce);
-  }
-  if (cursor < segEnd - 1e-3) chunks.push([cursor, segEnd]);
-  return chunks;
+// ═════════════════════════════════════════════════════════════════
+// Timeline pan/zoom (pointer-based, non-native scroll)
+// We use `margin-left` on tl-content to simulate scroll so wheel always
+// zooms (not pans natively). Drag inside viewport = pan.
+// ═════════════════════════════════════════════════════════════════
+function scrollPx() {
+  const content = document.getElementById('tl-content');
+  return -parseFloat(content.style.marginLeft || 0);
 }
 
-function startChunkedPlayback(chunks) {
-  cancelPreviewPlayback();
-  if (!player || !chunks.length) return;
+function setScrollPx(px) {
+  const content = document.getElementById('tl-content');
+  const vp = document.getElementById('tl-viewport');
+  const maxScroll = Math.max(0, content.offsetWidth - vp.clientWidth);
+  const clamped = Math.max(0, Math.min(maxScroll, px));
+  content.style.marginLeft = (-clamped) + 'px';
+  updateMiniView();
+}
 
-  // Detach single-segment stopper from playSelectedSegment if present
-  if (segmentBoundedStopper) {
-    player.removeEventListener('timeupdate', segmentBoundedStopper);
-    segmentBoundedStopper = null;
-  }
+function attachTimelineHandlers() {
+  const vp = document.getElementById('tl-viewport');
 
-  const wasEdited = editedPlaybackMode;
-  editedPlaybackMode = false;
-
-  previewPlayback = {
-    chunks: chunks,
-    chunkIdx: 0,
-    raf: 0,
-    restoreEdited: wasEdited,
-  };
-
-  player.currentTime = chunks[0][0];
-  const p = player.play();
-  if (p && typeof p.catch === 'function') p.catch(() => {});
-
-  const tick = () => {
-    if (!previewPlayback) return;
-    if (player.paused) {
-      // User paused (or finished) — release preview state
-      cancelPreviewPlayback();
+  // Wheel = zoom, centered on cursor time
+  vp.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    markUserInteraction(1200);
+    // Shift+wheel or 2-finger horizontal → pan instead
+    if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      setScrollPx(scrollPx() + (e.deltaX || e.deltaY));
       return;
     }
-    const cur = previewPlayback;
-    const [, chunkEnd] = cur.chunks[cur.chunkIdx];
-    if (player.currentTime >= chunkEnd) {
-      cur.chunkIdx++;
-      if (cur.chunkIdx >= cur.chunks.length) {
-        player.pause();
-        cancelPreviewPlayback();
-        return;
-      }
-      player.currentTime = cur.chunks[cur.chunkIdx][0];
-    }
-    cur.raf = requestAnimationFrame(tick);
-  };
-  previewPlayback.raf = requestAnimationFrame(tick);
-}
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    zoomAtClientX(e.clientX, factor);
+  }, { passive: false });
 
-function cancelPreviewPlayback() {
-  if (!previewPlayback) return;
-  if (previewPlayback.raf) cancelAnimationFrame(previewPlayback.raf);
-  editedPlaybackMode = previewPlayback.restoreEdited;
-  previewPlayback = null;
-}
-
-// ── Pre-rendered preview playback ─────────────────────────────────
-// Server renders the exact chunk list via ffmpeg atrim+concat so there's
-// no browser seek jitter or keyframe rounding. Plays through a separate
-// Audio element so the main review player keeps its state untouched.
-let previewAudio = null;
-let previewObjectUrl = null;
-
-function cancelRenderedPreview() {
-  if (previewAudio) {
-    try { previewAudio.pause(); } catch (_) {}
-    previewAudio.src = '';
-    previewAudio = null;
-  }
-  if (previewObjectUrl) {
-    URL.revokeObjectURL(previewObjectUrl);
-    previewObjectUrl = null;
-  }
-}
-
-async function playPreviewWithCut() {
-  if (editingIdx < 0) return;
-  const seg = allSegments[editingIdx];
-  const words = seg.words || [];
-  if (!words.length) return;
-  const chunks = computePreviewChunks(words, seg);
-  if (!chunks.length) return;
-
-  if (player && !player.paused) {
-    try { player.pause(); } catch (_) {}
-  }
-  cancelRenderedPreview();
-  cancelPreviewPlayback();
-
-  const btn = document.querySelector('.seg-editor .btn-preview');
-  const originalLabel = btn ? btn.textContent : '잘린 결과 미리듣기';
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = '렌더 중…';
-  }
-
-  try {
-    const t0 = performance.now();
-    const resp = await fetch('/api/preview-chunks', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({chunks}),
-    });
-    if (!resp.ok) {
-      let err = {};
-      try { err = await resp.json(); } catch (_) {}
-      throw new Error(err.error || 'render failed');
-    }
-    const blob = await resp.blob();
-    const url = URL.createObjectURL(blob);
-    previewObjectUrl = url;
-    const dt = Math.round(performance.now() - t0);
-
-    previewAudio = new Audio(url);
-    const cleanup = () => {
-      cancelRenderedPreview();
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = originalLabel;
-      }
+  // Pointer interaction modes (simplified — In/Out markers removed):
+  //   • drag  → pan the viewport
+  //   • click → seek to EXACT clicked time, start playback, select the
+  //             segment under the cursor
+  vp.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    panStart = {
+      x: e.clientX, y: e.clientY,
+      scroll0: scrollPx(),
+      moved: false,
+      target: e.target,
+      pointerId: e.pointerId,
     };
-    previewAudio.addEventListener('ended', cleanup);
-    previewAudio.addEventListener('error', cleanup);
-    await previewAudio.play();
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = `▶ 재생 중 (${dt}ms 렌더)`;
+    try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+    markUserInteraction(1500);
+  });
+
+  vp.addEventListener('pointermove', (e) => {
+    if (!panStart) return;
+    const dx = e.clientX - panStart.x;
+    const dy = e.clientY - panStart.y;
+    if (!panStart.moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) {
+      panStart.moved = true;
+      vp.classList.add('panning');
     }
-  } catch (e) {
-    cancelRenderedPreview();
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = originalLabel;
+    if (panStart.moved) {
+      setScrollPx(panStart.scroll0 - dx);
     }
-    alert('미리듣기 렌더 실패: ' + e.message);
-  }
+  });
+
+  const onPointerEnd = (e) => {
+    if (!panStart) return;
+    const ps = panStart;
+    panStart = null;
+    vp.classList.remove('panning');
+    try { vp.releasePointerCapture(ps.pointerId); } catch (_) {}
+
+    if (!ps.moved) {
+      const rect = vp.getBoundingClientRect();
+      const clickX = ps.x - rect.left + scrollPx();
+      const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
+      player.currentTime = clickT;
+      // Start playback from the clicked point (continues if already playing).
+      if (player.paused) { player.play().catch(()=>{}); }
+
+      const segEl = ps.target.closest('.tl-seg');
+      if (segEl) {
+        const idx = parseInt(segEl.dataset.idx, 10);
+        if (idx !== selectedIdx) {
+          document.querySelectorAll('.tl-seg.selected').forEach(el => el.classList.remove('selected'));
+          selectedIdx = idx;
+          segEl.classList.add('selected');
+          editTextDraft = '';
+          renderInspector();
+        }
+      }
+    }
+  };
+  vp.addEventListener('pointerup', onPointerEnd);
+  vp.addEventListener('pointercancel', onPointerEnd);
 }
 
-function toggleOriginal(i) {
-  const seg = allSegments[i];
-  seg._showOriginal = !seg._showOriginal;
-  renderSegments();
+function zoomAtClientX(clientX, factor) {
+  const vp = document.getElementById('tl-viewport');
+  const rect = vp.getBoundingClientRect();
+  const cursorX = clientX - rect.left;
+  const oldPx = pxPerSec;
+  const timeAtCursor = (scrollPx() + cursorX) / oldPx;
+  const newPx = Math.max(PX_PER_SEC_MIN, Math.min(PX_PER_SEC_MAX, oldPx * factor));
+  if (Math.abs(newPx - oldPx) < 0.01) return;
+  pxPerSec = newPx;
+  renderTimeline();
+  const newScroll = timeAtCursor * newPx - cursorX;
+  setScrollPx(newScroll);
 }
 
-function renderBottomInfo() {
-  const okSegs = allSegments.filter(s => s.status === 'OK' || s.status === 'FIX' || s._type === 'ok');
-  const ngSegs = allSegments.filter(s => s.status === 'NG' || s._type === 'ng');
-  const okTime = okSegs.reduce((a, c) => a + c.duration, 0);
-  const ngTime = ngSegs.reduce((a, c) => a + c.duration, 0);
-  document.getElementById('bottom-info').textContent =
-    `OK ${fmtDur(okTime)} / DEL ${fmtDur(ngTime)} / ${cutList.summary.text_corrections} 교정`;
+function zoomAtViewportCenter(factor) {
+  const vp = document.getElementById('tl-viewport');
+  const rect = vp.getBoundingClientRect();
+  zoomAtClientX(rect.left + rect.width / 2, factor);
 }
 
-// Display/analytics: where the speaker's real words begin (retake-aware).
-function segEffectiveStart(seg) {
-  return (seg.effective_start != null) ? seg.effective_start : seg.start;
+function zoomToFit() {
+  const vp = document.getElementById('tl-viewport');
+  const vpw = vp.clientWidth - 8;
+  pxPerSec = Math.max(PX_PER_SEC_MIN, Math.min(PX_PER_SEC_MAX, vpw / Math.max(1, totalDuration)));
+  renderTimeline();
+  setScrollPx(0);
 }
 
-// Playback: the conservative boundary that the ffmpeg export will cut at.
-// Single source of truth — what we play here is what ffmpeg cuts. cut_start
-// and cut_end are computed by segment_analyzer.generate_cut_list with
-// HEAD_PADDING/TAIL_PADDING and are already clamped against neighboring
-// NG/SILENCE ranges, so playback can be strict against them.
-function segPlaybackStart(seg) {
-  if (seg.cut_start != null) return seg.cut_start;
-  return segEffectiveStart(seg);
+// ═════════════════════════════════════════════════════════════════
+// Mini map (bottom navigator)
+// ═════════════════════════════════════════════════════════════════
+function updateMiniMap() {
+  const mini = document.getElementById('tl-mini');
+  // Rebuild children (keep view & cursor refs)
+  const keep = new Set(['tl-mini-view','tl-mini-cursor']);
+  [...mini.children].forEach(c => { if (!keep.has(c.id)) c.remove(); });
+
+  const widthPx = mini.clientWidth;
+  if (!widthPx) return;
+  allSegments.forEach(seg => {
+    const s = statusOf(seg);
+    const isManualCut = (s === 'NG' && seg.reason === 'manual') ||
+                        ((s === 'OK' || s === 'FIX') && seg.cut_ranges && seg.cut_ranges.length > 0);
+    const d = document.createElement('div');
+    d.className = 'tl-mini-seg ' + (isManualCut && s !== 'NG' ? 'edit' :
+                                    s === 'NG' ? 'ng' :
+                                    s === 'SILENCE' ? 'sil' :
+                                    s === 'FIX' ? 'fix' : 'ok');
+    d.style.left = (seg.start / totalDuration * 100) + '%';
+    d.style.width = (seg.duration / totalDuration * 100) + '%';
+    mini.insertBefore(d, document.getElementById('tl-mini-view'));
+  });
+  updateMiniView();
+  updateMiniCursor();
 }
 
-function segPlaybackEnd(seg) {
-  if (seg.cut_end != null) return seg.cut_end;
-  return seg.end;
+function updateMiniView() {
+  const mini = document.getElementById('tl-mini');
+  const view = document.getElementById('tl-mini-view');
+  const vp = document.getElementById('tl-viewport');
+  const startT = scrollPx() / pxPerSec;
+  const endT = (scrollPx() + vp.clientWidth) / pxPerSec;
+  view.style.left = (startT / totalDuration * 100) + '%';
+  view.style.width = Math.min(100, ((endT - startT) / totalDuration * 100)) + '%';
 }
 
+function updateMiniCursor() {
+  if (!player) return;
+  const t = player.currentTime || 0;
+  const c = document.getElementById('tl-mini-cursor');
+  c.style.left = (t / totalDuration * 100) + '%';
+}
+
+function attachMiniMapHandlers() {
+  const mini = document.getElementById('tl-mini');
+  let drag = false;
+  const onDown = (e) => {
+    drag = true;
+    onMove(e);
+    try { mini.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  const onMove = (e) => {
+    if (!drag) return;
+    const r = mini.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const t = ratio * totalDuration;
+    // Center the viewport on this time
+    const vp = document.getElementById('tl-viewport');
+    setScrollPx(t * pxPerSec - vp.clientWidth / 2);
+    player.currentTime = t;
+    markUserInteraction(800);
+  };
+  const onUp = () => { drag = false; };
+  mini.addEventListener('pointerdown', onDown);
+  mini.addEventListener('pointermove', onMove);
+  mini.addEventListener('pointerup', onUp);
+  mini.addEventListener('pointercancel', onUp);
+}
+
+// ═════════════════════════════════════════════════════════════════
+// Segment selection + inspector
+// ═════════════════════════════════════════════════════════════════
 function selectSegment(i) {
+  // Class swap only — callers control the playhead position explicitly.
+  document.querySelectorAll('.tl-seg.selected').forEach(el => el.classList.remove('selected'));
   selectedIdx = i;
-  const seg = allSegments[i];
-  if (player) {
-    let target = segPlaybackStart(seg);
-    // Skip past any cut_range that begins right at the segment head
-    const cr = findCutRangeAt(target);
-    if (cr) target = cr[1];
-    player.currentTime = target;
+  if (i >= 0) {
+    const el = document.querySelector(`.tl-seg[data-idx="${i}"]`);
+    if (el) el.classList.add('selected');
   }
-  // Class swap without full re-render
-  document.querySelectorAll('.seg-row.active').forEach(el => el.classList.remove('active'));
-  const el = document.querySelector(`[data-seg-idx="${i}"]`);
-  if (el) el.classList.add('active');
+  sliceT1 = null; sliceT2 = null;
+  editTextDraft = '';
+  renderInspector();
 }
 
-let segmentBoundedStopper = null;  // legacy fallback for non-chunked stoppers
+function deselectSegment() {
+  if (selectedIdx < 0) return;
+  document.querySelectorAll('.tl-seg.selected').forEach(el => el.classList.remove('selected'));
+  selectedIdx = -1;
+  sliceT1 = null; sliceT2 = null;
+  renderInspector();
+}
 
-function playSelectedSegment() {
-  if (selectedIdx < 0 || !player) return;
+function renderInspector() {
+  const insp = document.getElementById('inspector');
+  if (selectedIdx < 0) {
+    insp.className = 'inspector empty';
+    insp.innerHTML = `세그먼트를 클릭해 편집하세요. &nbsp;·&nbsp; <span class="kbd">?</span> 단축키`;
+    return;
+  }
   const seg = allSegments[selectedIdx];
-  const chunks = buildSegmentPlayChunks(seg);
-  if (!chunks.length) return;
-  startChunkedPlayback(chunks);
+  const status = statusOf(seg);
+  const isNg = status === 'NG';
+  const isSil = status === 'SILENCE';
+  const isFix = status === 'FIX';
+
+  insp.className = 'inspector';
+
+  const pillClass = isNg ? 'ng' : isSil ? 'sil' : isFix ? 'fix' : 'ok';
+  const pillText = isNg ? 'DEL' : isSil ? 'SILENCE' : status;
+  const reasonTxt = isNg && seg.reason ? `reason: ${seg.reason}` : '';
+  const effStart = segEffectiveStart(seg);
+
+  // Text body
+  let textHtml = '';
+  if (isSil) {
+    textHtml = `<span style="color:var(--fg3)">silence ${seg.duration.toFixed(1)}s (→ 0.3s compressed)</span>`;
+  } else if (seg.corrections && seg.corrections.length) {
+    textHtml = renderCorrectedText(seg) + `<br><span style="color:var(--fg3);font-size:11px">원본: </span><span style="color:var(--fg3);font-size:12px">${renderOriginalText(seg)}</span>`;
+  } else if ((seg.suspect_word_indices || []).length || (seg.reprocessed_word_indices || []).length) {
+    textHtml = renderWordsWithSuspect(seg);
+  } else {
+    textHtml = escapeHtml(seg.text || seg.original_text || '');
+  }
+
+  // Action buttons
+  let actionsHtml = '';
+
+  if (isNg) {
+    actionsHtml += `<div class="insp-row">
+      <button class="btn btn-ok" onclick="toggleStatus(${selectedIdx},'OK')">✓ OK로 복원</button>
+      <button class="btn" onclick="playSelectedSegment()" title="이 구간만 재생">▶ 재생</button>
+    </div>`;
+  } else if (!isSil) {
+    // Merge target
+    let prevMergeable = -1;
+    for (let j = selectedIdx - 1; j >= 0; j--) {
+      const s = statusOf(allSegments[j]);
+      if (s === 'SILENCE') continue;
+      if (s === 'NG') break;
+      prevMergeable = j; break;
+    }
+    actionsHtml += `<div class="insp-row">
+      <button class="btn btn-ng" onclick="toggleStatus(${selectedIdx},'NG')">✕ DEL</button>
+      <button class="btn" onclick="handleMerge(${prevMergeable})" ${prevMergeable<0?'disabled':''} title="앞 세그먼트와 합치기 (M)">↑ 합치기</button>
+      <button class="btn" onclick="playSelectedSegment()">▶ 재생</button>
+    </div>`;
+
+    // Padding controls for OK/FIX
+    if (seg.cut_start != null && seg.cut_end != null) {
+      // Display signed millisecond values — negative means cut_start has
+      // advanced past the effective speech start (or cut_end has retreated
+      // before seg.end), trimming into the word itself.
+      const headMs = Math.round((effStart - seg.cut_start) * 1000);
+      const tailMs = Math.round((seg.cut_end - seg.end) * 1000);
+      const headExtra = Math.round((seg.head_extra || 0) * 1000);
+      const tailExtra = Math.round((seg.tail_extra || 0) * 1000);
+      const hasExtras = headExtra !== 0 || tailExtra !== 0;
+      const fmtExtra = (ms) => ms === 0 ? '' : ` (${ms > 0 ? '+' : ''}${ms})`;
+      actionsHtml += `<div class="insp-row-label">Padding (±100ms)</div>
+      <div class="insp-row">
+        <div class="pad-group">
+          <span class="pad-side">머리</span>
+          <button class="pad-btn" onclick="adjustPadding('head',-0.10)">−</button>
+          <span class="pad-val">${headMs}ms${fmtExtra(headExtra)}</span>
+          <button class="pad-btn" onclick="adjustPadding('head',0.10)">+</button>
+        </div>
+        <div class="pad-group">
+          <span class="pad-side">꼬리</span>
+          <button class="pad-btn" onclick="adjustPadding('tail',-0.10)">−</button>
+          <span class="pad-val">${tailMs}ms${fmtExtra(tailExtra)}</span>
+          <button class="pad-btn" onclick="adjustPadding('tail',0.10)">+</button>
+        </div>
+        <button class="btn" ${hasExtras?'':'disabled'} onclick="resetPadding()">초기화</button>
+      </div>`;
+    }
+  }
+
+  // Text-edit textarea (slice UI moved to the main timeline — Alt+drag)
+  if (!isSil && seg.words && seg.words.length) {
+    const initialText = seg.corrections && seg.corrections.length && seg.corrections[0].fixed
+      ? seg.corrections[0].fixed
+      : (seg.text || seg.original_text || '');
+    if (editTextDraft === '') editTextDraft = initialText;
+    actionsHtml += `<div class="insp-row-label">텍스트 수정</div>
+      <div class="insp-row">
+        <textarea class="edit-text-area" id="edit-textarea" oninput="editTextDraft=this.value">${escapeHtml(editTextDraft)}</textarea>
+        <button class="btn" onclick="applyTextEdit()">저장</button>
+      </div>
+`;
+  }
+
+  insp.innerHTML = `
+    <div class="insp-col-meta">
+      <div><span class="insp-tag ${pillClass}">${pillText}</span></div>
+      <div class="insp-time">${fmtTC(seg.start)} → ${fmtTC(seg.end)} <span style="color:var(--fg3)">· ${seg.duration.toFixed(2)}s</span></div>
+      ${reasonTxt?`<div class="insp-reason">${reasonTxt}</div>`:''}
+      ${seg.suspect_word_indices && seg.suspect_word_indices.length?`<div class="insp-reason" style="color:var(--fix-fg)">⚠ 의심 단어 ${seg.suspect_word_indices.length}</div>`:''}
+    </div>
+    <div class="insp-col-text">
+      <div class="insp-text ${isNg?'ng-dim':''}">${textHtml}</div>
+    </div>
+    <div class="insp-col-actions">${actionsHtml}</div>
+  `;
 }
 
+// ═════════════════════════════════════════════════════════════════
+// API: status toggle / merge / padding / excise / text edit / undo
+// ═════════════════════════════════════════════════════════════════
 async function toggleStatus(i, newStatus) {
   const seg = allSegments[i];
   const resp = await fetch('/api/update-segment', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({start: seg.start, status: newStatus}),
   });
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn();
-  }
+  const r = await resp.json();
+  if (r.ok) { refreshFromCutList(r.cut_list); refreshUndoBtn(); }
+  else toast('상태 변경 실패: ' + (r.error||'unknown'), true);
 }
 
-function recalcSummary() {
-  const s = cutList.summary;
-  s.ok_segments = cutList.segments.length;
-  s.ng_segments = cutList.ng_segments.length;
-  const totalOk = cutList.segments.reduce((a, c) => a + c.duration, 0);
-  const totalGaps = cutList.segments.slice(0, -1).reduce((a, c) => a + (c.gap_after || 0.3), 0);
-  s.estimated_duration = Math.round((totalOk + totalGaps) * 10) / 10;
-}
-
-// ── Sync highlight ──────────────────────────────────────────────────
-
-let allCutRanges = [];  // sorted [start, end] across every OK/FIX segment
-
-function buildPlaybackIndex() {
-  playbackIdxCache = [];
-  allCutRanges = [];
-  allSegments.forEach((s, i) => {
-    if (s._type === 'sil') return;
-    if (s.status === 'NG' || s._type === 'ng') return;
-    playbackIdxCache.push({
-      effStart: segPlaybackStart(s),
-      end: segPlaybackEnd(s),
-      listIdx: i,
-    });
-    for (const [cs, ce] of (s.cut_ranges || [])) {
-      allCutRanges.push([cs, ce]);
-    }
+async function handleMerge(headIdx) {
+  if (headIdx < 0) return;
+  const head = allSegments[headIdx];
+  if (!head) return;
+  const resp = await fetch('/api/merge', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: head.start}),
   });
-  playbackIdxCache.sort((a, b) => a.effStart - b.effStart);
-  allCutRanges.sort((a, b) => a[0] - b[0]);
+  const r = await resp.json();
+  if (r.ok) {
+    // After merge, the "head" is absorbed into its previous; pick that
+    selectedIdx = -1;
+    refreshFromCutList(r.cut_list);
+    refreshUndoBtn();
+    toast('합쳤습니다');
+  } else toast('합치기 실패: ' + (r.error||'unknown'), true);
 }
 
-function findCutRangeAt(t) {
-  // Returns [start, end] of the cut_range containing t, or null.
-  for (const r of allCutRanges) {
-    if (r[0] > t) return null;       // sorted: no further candidates
-    if (r[1] > t + 1e-4) return r;
+async function adjustPadding(side, delta) {
+  if (selectedIdx < 0) return;
+  const seg = allSegments[selectedIdx];
+  if (seg.cut_start == null) return;
+  const resp = await fetch('/api/adjust-padding', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: seg.start, action: 'adjust', side, delta}),
+  });
+  const r = await resp.json();
+  if (r.ok) { refreshFromCutList(r.cut_list); refreshUndoBtn(); }
+  else toast('Padding 실패: ' + (r.error||'unknown'), true);
+}
+
+async function resetPadding() {
+  if (selectedIdx < 0) return;
+  const seg = allSegments[selectedIdx];
+  if (seg.cut_start == null) return;
+  const resp = await fetch('/api/adjust-padding', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({start: seg.start, action: 'reset'}),
+  });
+  const r = await resp.json();
+  if (r.ok) { refreshFromCutList(r.cut_list); refreshUndoBtn(); }
+  else toast('초기화 실패: ' + (r.error||'unknown'), true);
+}
+
+async function applyTextEdit() {
+  if (selectedIdx < 0) return;
+  const seg = allSegments[selectedIdx];
+  const original = seg.text || seg.original_text || '';
+  if (editTextDraft === original) { toast('변경 없음'); return; }
+  const corrections = editTextDraft.trim()
+    ? [{original, fixed: editTextDraft}]
+    : [];
+  const resp = await fetch('/api/update-segment', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      start: seg.start,
+      corrected_text: editTextDraft,
+      corrections,
+    }),
+  });
+  const r = await resp.json();
+  if (r.ok) {
+    editTextDraft = '';
+    refreshFromCutList(r.cut_list);
+    refreshUndoBtn();
+    toast('텍스트 저장됨');
+  } else toast('텍스트 실패: ' + (r.error||'unknown'), true);
+}
+
+async function handleUndo() {
+  const resp = await fetch('/api/undo', {method: 'POST'});
+  const r = await resp.json();
+  if (r.ok) {
+    refreshFromCutList(r.cut_list);
+    refreshUndoBtn(r.history_depth);
+    toast('되돌림');
+  } else toast('되돌릴 항목 없음');
+}
+
+async function refreshUndoBtn(depth) {
+  if (depth == null) {
+    try { depth = (await (await fetch('/api/history-status')).json()).depth; }
+    catch (_) { depth = 0; }
   }
-  return null;
+  const btn = document.getElementById('undo-btn');
+  btn.disabled = !depth;
+  btn.textContent = depth ? `↶ 되돌리기 (${depth})` : '↶ 되돌리기';
 }
-
-function buildSegmentPlayChunks(seg) {
-  // Expand a single segment into [start, end] sub-chunks for playback,
-  // removing the segment's cut_ranges. Cut-free segments yield one chunk.
-  // Uses the conservative cut_start/cut_end boundaries so the chunked
-  // preview matches ffmpeg's export byte-for-byte at the outer edges.
-  const cs = segPlaybackStart(seg);
-  const ce = segPlaybackEnd(seg);
-  const cuts = ((seg.cut_ranges || []).slice()).sort((a, b) => a[0] - b[0]);
-  const chunks = [];
-  let cursor = cs;
-  for (const [crs, cre] of cuts) {
-    const cstart = Math.max(crs, cs);
-    const cend = Math.min(cre, ce);
-    if (cend <= cursor + 1e-4) continue;
-    if (cstart > cursor + 1e-3) chunks.push([cursor, cstart]);
-    cursor = Math.max(cursor, cend);
-  }
-  if (cursor < ce - 1e-3) chunks.push([cursor, ce]);
-  if (!chunks.length) chunks.push([cs, ce]);
-  return chunks;
-}
-
-function findPlayingIdx(currentTime) {
-  // Binary search for rightmost entry with effStart <= currentTime
-  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (playbackIdxCache[mid].effStart <= currentTime) {
-      best = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  if (best < 0) return -1;
-  const cand = playbackIdxCache[best];
-  if (currentTime < cand.end) return cand.listIdx;
-  return -1;
-}
-
-function nextOKStart(currentTime) {
-  // Leftmost entry whose effStart > currentTime
-  let lo = 0, hi = playbackIdxCache.length - 1, found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (playbackIdxCache[mid].effStart > currentTime) {
-      found = mid;
-      hi = mid - 1;
-    } else {
-      lo = mid + 1;
-    }
-  }
-  return found < 0 ? null : playbackIdxCache[found].effStart;
-}
-
-function isInsideOkStrict(t) {
-  // Boolean "is t inside any OK zone" using strict `t < end`. Equivalent to
-  // findPlayingIdx(t) !== -1; kept as a separate helper so maybeSkipNg can
-  // read as a predicate without caring about the listIdx return value.
-  let lo = 0, hi = playbackIdxCache.length - 1, best = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (playbackIdxCache[mid].effStart <= t) {
-      best = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
-  if (best < 0) return false;
-  return t < playbackIdxCache[best].end;
-}
-
-let playbackTickRaf = 0;
-
-function startPlaybackTick() {
-  if (playbackTickRaf) return;
-  const tick = () => {
-    if (!player || player.paused) {
-      playbackTickRaf = 0;
-      return;
-    }
-    maybeSkipNg();
-    playbackTickRaf = requestAnimationFrame(tick);
-  };
-  playbackTickRaf = requestAnimationFrame(tick);
-}
-
-// maybeSkipNg skips DEL regions during edited-mode playback. The outer
-// boundaries in playbackIdxCache are seg.cut_start / seg.cut_end from
-// generate_cut_list, which have HEAD_PADDING / TAIL_PADDING baked in and
-// are clamped against neighboring NG/SILENCE ranges server-side. That
-// means every chunk boundary already sits inside ~150-250ms of silence,
-// so seeks here are inaudible and no psychoacoustic deadband is needed.
-// The 1e-3 epsilon is pure numerical-noise protection — any real gap
-// we'd want to skip is orders of magnitude larger.
-function maybeSkipNg() {
-  if (!editedPlaybackMode || !player || player.paused) return;
-  const t = player.currentTime;
-
-  // 1) Inside an OK/FIX segment's cut_range — jump to its end.
-  const cr = findCutRangeAt(t);
-  if (cr) {
-    const now = Date.now();
-    if (now - lastJumpAt < 150) return;
-    if (cr[1] - t > 1e-3) {
-      player.currentTime = cr[1];
-      lastJumpAt = now;
-    }
-    return;
-  }
-
-  // 2) Outside any OK zone (NG / silence / past end) — jump to the next OK.
-  if (isInsideOkStrict(t)) return;
-
-  const now = Date.now();
-  if (now - lastJumpAt < 150) return;
-
-  const jumpTo = nextOKStart(t);
-  if (jumpTo == null) {
-    player.pause();
-    return;
-  }
-  if (jumpTo - t > 1e-3) {
-    player.currentTime = jumpTo;
-    lastJumpAt = now;
-  }
-}
-
-function toggleEditedMode() {
-  editedPlaybackMode = !editedPlaybackMode;
-  updateEditedModeBtn();
-  if (editedPlaybackMode) maybeSkipNg();
-}
-
-function updateEditedModeBtn() {
-  const btn = document.getElementById('edited-mode-btn');
-  if (!btn) return;
-  if (editedPlaybackMode) {
-    btn.textContent = '편집본 ON';
-    btn.style.background = 'var(--accent)';
-    btn.style.color = '#fff';
-    btn.style.borderColor = 'var(--accent)';
-  } else {
-    btn.textContent = '원본';
-    btn.style.background = '';
-    btn.style.color = '';
-    btn.style.borderColor = '';
-  }
-}
-
-function onTimeUpdate() {
-  // NG skip and editor playhead are checked on every fired event for snappy feedback
-  maybeSkipNg();
-  updateEditorPlayhead();
-  const now = performance.now();
-  if (now - lastSyncMs < SYNC_INTERVAL_MS) return;
-  lastSyncMs = now;
-  syncHighlight();
-  updateTimeDisplay();
-  updateCursor();
-}
-
-function syncHighlight() {
-  if (!player) return;
-  const t = player.currentTime;
-  const idx = findPlayingIdx(t);
-  if (idx === currentPlayingIdx) return;
-
-  const prev = currentPlayingIdx;
-  currentPlayingIdx = idx;
-
-  if (prev >= 0) {
-    const prevEl = document.querySelector(`[data-seg-idx="${prev}"]`);
-    if (prevEl) prevEl.classList.remove('playing');
-  }
-  if (idx >= 0) {
-    const nextEl = document.querySelector(`[data-seg-idx="${idx}"]`);
-    if (nextEl) {
-      nextEl.classList.add('playing');
-      maybeScrollIntoView(nextEl);
-    }
-  }
-}
-
-function maybeScrollIntoView(el) {
-  if (performance.now() < userScrollSuppressUntil) return;
-  const container = document.getElementById('right-col');
-  const elRect = el.getBoundingClientRect();
-  const cRect = container.getBoundingClientRect();
-  const margin = 60;
-  const visible = elRect.top >= cRect.top + margin && elRect.bottom <= cRect.bottom - margin;
-  if (visible) return;
-  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-}
-
-function updateTimeDisplay() {
-  if (!player) return;
-  const cur = player.currentTime || 0;
-  const tot = player.duration || cutList.summary.original_duration || 0;
-  document.getElementById('time-display').textContent = `${fmtTime(cur)} / ${fmtTime(tot)}`;
-}
-
-function updateCursor() {
-  if (!player) return;
-  const total = cutList.summary.original_duration || player.duration || 1;
-  const pct = Math.min(100, Math.max(0, (player.currentTime / total) * 100));
-  const c = document.getElementById('tl-cursor');
-  if (c) c.style.left = pct + '%';
-}
-
-// ── Export / confirm ────────────────────────────────────────────────
 
 function exportJson() {
   const blob = new Blob([JSON.stringify(cutList, null, 2)], {type: 'application/json'});
@@ -1833,91 +1647,214 @@ function exportJson() {
   a.click();
 }
 
-async function handleMerge(headIdx) {
-  // headIdx points into allSegments at the OK/FIX row to merge the caller
-  // into. The render loop already resolves which predecessor is mergeable
-  // (skipping SILENCE, blocking on NG), so here we just send its start.
-  if (headIdx < 0) return;
-  const all = allSegments || [];
-  const headSeg = all[headIdx];
-  if (!headSeg || headSeg.start == null) return;
-  const resp = await fetch('/api/merge', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({start: headSeg.start}),
-  });
-  const data = await resp.json();
-  if (!data.ok) {
-    alert('합치기 실패: ' + (data.error || 'unknown'));
-    return;
-  }
-  closeEditor();
-  refreshFromCutList(data.cut_list);
-  refreshUndoBtn();
-}
-
-async function handleUndo() {
-  const resp = await fetch('/api/undo', {method: 'POST'});
-  const result = await resp.json();
-  if (result.ok && result.cut_list) {
-    closeEditor();
-    refreshFromCutList(result.cut_list);
-    refreshUndoBtn(result.history_depth);
-  } else {
-    // Nothing to undo — visual feedback only
-    const btn = document.getElementById('undo-btn');
-    if (btn) {
-      btn.style.opacity = '0.4';
-      setTimeout(() => { btn.style.opacity = ''; }, 200);
-    }
-  }
-}
-
-async function refreshUndoBtn(knownDepth) {
-  let depth = knownDepth;
-  if (depth == null) {
-    try {
-      const r = await fetch('/api/history-status');
-      depth = (await r.json()).depth;
-    } catch (_) { depth = 0; }
-  }
-  const btn = document.getElementById('undo-btn');
-  if (!btn) return;
-  btn.disabled = !depth;
-  btn.textContent = depth ? `↶ 되돌리기 (${depth})` : '↶ 되돌리기';
-}
-
 async function confirmAndGenerate() {
-  const btn = document.querySelector('.btn-primary');
+  const btn = document.getElementById('confirm-btn');
   btn.textContent = '생성 중…';
   btn.disabled = true;
-
-  const resp = await fetch('/api/confirm', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({segments: cutList.segments}),
-  });
-
-  const result = await resp.json();
-  if (result.ok) {
-    btn.textContent = '완료! 터미널 확인';
-    btn.style.background = 'var(--ok)';
-    btn.style.borderColor = 'var(--ok)';
+  try {
+    const resp = await fetch('/api/confirm', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({segments: cutList.segments}),
+    });
+    const r = await resp.json();
+    if (r.ok) {
+      btn.textContent = '✓ 완료 — 터미널 확인';
+      btn.style.background = 'var(--ok)';
+      btn.style.borderColor = 'var(--ok)';
+    } else {
+      btn.textContent = '편집본 생성';
+      btn.disabled = false;
+      toast('생성 실패', true);
+    }
+  } catch (e) {
+    btn.textContent = '편집본 생성';
+    btn.disabled = false;
+    toast('생성 실패: ' + e.message, true);
   }
 }
 
-function fmtTime(s) {
-  if (!isFinite(s)) return '0:00';
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${sec.toString().padStart(2, '0')}`;
+// ═════════════════════════════════════════════════════════════════
+// Chunked / rendered preview (used by 선택 재생 and slice preview)
+// ═════════════════════════════════════════════════════════════════
+function buildSegmentPlayChunks(seg) {
+  const cs = segPlaybackStart(seg);
+  const ce = segPlaybackEnd(seg);
+  const cuts = ((seg.cut_ranges || []).slice()).sort((a,b) => a[0]-b[0]);
+  const chunks = [];
+  let cursor = cs;
+  for (const [crs, cre] of cuts) {
+    const cstart = Math.max(crs, cs), cend = Math.min(cre, ce);
+    if (cend <= cursor + 1e-4) continue;
+    if (cstart > cursor + 1e-3) chunks.push([cursor, cstart]);
+    cursor = Math.max(cursor, cend);
+  }
+  if (cursor < ce - 1e-3) chunks.push([cursor, ce]);
+  if (!chunks.length) chunks.push([cs, ce]);
+  return chunks;
+}
+
+function computePreviewChunks(seg) {
+  const words = seg.words || [];
+  if (!words.length) return [[seg.start, seg.end]];
+  const segStart = words[0].start, segEnd = words[words.length-1].end;
+  const all = [];
+  for (const r of (seg.cut_ranges || [])) all.push([r[0], r[1]]);
+  if (sliceT1 != null && sliceT2 != null && sliceT2 > sliceT1 + 1e-3)
+    all.push([Math.min(sliceT1,sliceT2), Math.max(sliceT1,sliceT2)]);
+  if (!all.length) return [[segStart, segEnd]];
+
+  const clipped = all.map(([a,b])=>[Math.max(a,segStart), Math.min(b,segEnd)])
+    .filter(([a,b])=>b>a+1e-4).sort((x,y)=>x[0]-y[0]);
+  if (!clipped.length) return [[segStart, segEnd]];
+  const merged = [clipped[0].slice()];
+  for (let i=1;i<clipped.length;i++) {
+    const last = merged[merged.length-1], cur = clipped[i];
+    if (cur[0] <= last[1]+1e-3) last[1] = Math.max(last[1], cur[1]);
+    else merged.push(cur.slice());
+  }
+  const chunks = [];
+  let cursor = segStart;
+  for (const [cs,ce] of merged) {
+    if (cs > cursor+1e-3) chunks.push([cursor, cs]);
+    cursor = Math.max(cursor, ce);
+  }
+  if (cursor < segEnd-1e-3) chunks.push([cursor, segEnd]);
+  return chunks;
+}
+
+let previewPlayback = null;
+function cancelPreviewPlayback() {
+  if (!previewPlayback) return;
+  if (previewPlayback.raf) cancelAnimationFrame(previewPlayback.raf);
+  editedPlaybackMode = previewPlayback.restoreEdited;
+  previewPlayback = null;
+  updateEditedBtn();
+}
+
+function startChunkedPlayback(chunks) {
+  cancelPreviewPlayback();
+  cancelRenderedPreview();
+  if (!player || !chunks.length) return;
+  const wasEdited = editedPlaybackMode;
+  editedPlaybackMode = false;
+  updateEditedBtn();
+  previewPlayback = {chunks, chunkIdx: 0, raf: 0, restoreEdited: wasEdited};
+  player.currentTime = chunks[0][0];
+  const p = player.play(); if (p && p.catch) p.catch(()=>{});
+  const tick = () => {
+    if (!previewPlayback) return;
+    if (player.paused) { cancelPreviewPlayback(); return; }
+    const cur = previewPlayback;
+    const [, end] = cur.chunks[cur.chunkIdx];
+    if (player.currentTime >= end) {
+      cur.chunkIdx++;
+      if (cur.chunkIdx >= cur.chunks.length) { player.pause(); cancelPreviewPlayback(); return; }
+      player.currentTime = cur.chunks[cur.chunkIdx][0];
+    }
+    cur.raf = requestAnimationFrame(tick);
+  };
+  previewPlayback.raf = requestAnimationFrame(tick);
+}
+
+function playSelectedSegment() {
+  if (selectedIdx < 0) return;
+  const seg = allSegments[selectedIdx];
+  if (!seg) return;
+  const status = statusOf(seg);
+  if (status === 'SILENCE') return;
+  // If NG, just play the raw segment; otherwise use playback chunks.
+  const chunks = status === 'NG' ? [[seg.start, seg.end]] : buildSegmentPlayChunks(seg);
+  startChunkedPlayback(chunks);
+}
+
+// Server-rendered preview (ffmpeg atrim+concat → mp3)
+let previewAudio = null, previewObjectUrl = null;
+function cancelRenderedPreview() {
+  if (previewAudio) { try { previewAudio.pause(); } catch(_){} previewAudio.src = ''; previewAudio = null; }
+  if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
+}
+
+
+// ═════════════════════════════════════════════════════════════════
+// Keyboard
+// ═════════════════════════════════════════════════════════════════
+function onKeyDown(e) {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  switch (e.code) {
+    case 'Space':
+      e.preventDefault();
+      if (player.paused) player.play(); else player.pause();
+      return;
+    case 'KeyN': case 'Delete': case 'Backspace':
+      if (selectedIdx >= 0) {
+        e.preventDefault();
+        const seg = allSegments[selectedIdx];
+        const cur = statusOf(seg);
+        if (cur === 'NG') toggleStatus(selectedIdx, 'OK');
+        else if (cur !== 'SILENCE') toggleStatus(selectedIdx, 'NG');
+      }
+      return;
+    case 'KeyM':
+      if (selectedIdx > 0) {
+        e.preventDefault();
+        // Find previous mergeable
+        let prev = -1;
+        for (let j = selectedIdx - 1; j >= 0; j--) {
+          const s = statusOf(allSegments[j]);
+          if (s === 'SILENCE') continue;
+          if (s === 'NG') break;
+          prev = j; break;
+        }
+        if (prev >= 0) handleMerge(prev);
+      }
+      return;
+    case 'Escape':
+      deselectSegment();
+      return;
+    case 'ArrowLeft':
+      e.preventDefault();
+      player.currentTime = Math.max(0, player.currentTime - (e.shiftKey ? 1.0 : 0.1));
+      return;
+    case 'ArrowRight':
+      e.preventDefault();
+      player.currentTime = Math.min(totalDuration, player.currentTime + (e.shiftKey ? 1.0 : 0.1));
+      return;
+    case 'Equal': case 'NumpadAdd':
+      e.preventDefault(); zoomAtViewportCenter(1.3); return;
+    case 'Minus': case 'NumpadSubtract':
+      e.preventDefault(); zoomAtViewportCenter(1/1.3); return;
+    case 'Digit0': case 'Numpad0':
+      e.preventDefault(); zoomToFit(); return;
+    case 'KeyZ':
+      if (e.metaKey || e.ctrlKey) { e.preventDefault(); handleUndo(); }
+      return;
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════
+// Toast + utilities
+// ═════════════════════════════════════════════════════════════════
+let toastTimer = 0;
+function toast(msg, isError=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 function fmtDur(s) {
+  if (!isFinite(s) || s == null) return '0s';
   if (s < 60) return `${s.toFixed(1)}s`;
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
-  return `${m}m ${sec}s`;
+  return `${m}:${sec.toString().padStart(2,'0')}`;
 }
 
 init();
