@@ -1510,9 +1510,10 @@ function renderInspector() {
 
   // Text-edit textarea (slice UI moved to the main timeline — Alt+drag)
   if (!isSil && seg.words && seg.words.length) {
-    const initialText = seg.corrections && seg.corrections.length && seg.corrections[0].fixed
-      ? seg.corrections[0].fixed
-      : (seg.text || seg.original_text || '');
+    // Always seed with the full (post-correction) sentence. For OK blocks
+    // seg.text IS the original; for FIX blocks seg.text is corrected_text
+    // per generate_cut_list (segment_analyzer line ~648).
+    const initialText = seg.text || seg.original_text || '';
     if (editTextDraft === '') editTextDraft = initialText;
     actionsHtml += `<div class="insp-row-label">텍스트 수정</div>
       <div class="insp-row">
@@ -1597,16 +1598,25 @@ async function resetPadding() {
 async function applyTextEdit() {
   if (selectedIdx < 0) return;
   const seg = allSegments[selectedIdx];
-  const original = seg.text || seg.original_text || '';
-  if (editTextDraft === original) { toast('변경 없음'); return; }
-  const corrections = editTextDraft.trim()
-    ? [{original, fixed: editTextDraft}]
+  // The correction's "original" must be the PRE-correction text so that
+  // re-editing a FIX block still produces a single whole-sentence
+  // replacement (rather than stacking corrections on top of each other).
+  const original = seg.original_text || seg.text || '';
+  const fixed = editTextDraft;
+  // "No change" judged against what the user is currently seeing
+  // (seg.text = corrected_text for FIX, raw text for OK).
+  if (fixed === (seg.text || seg.original_text || '')) {
+    toast('변경 없음');
+    return;
+  }
+  const corrections = fixed.trim()
+    ? [{original, fixed}]
     : [];
   const resp = await fetch('/api/update-segment', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
       start: seg.start,
-      corrected_text: editTextDraft,
+      corrected_text: fixed,
       corrections,
     }),
   });
