@@ -350,6 +350,13 @@ button{font-family:inherit}
     0 0 0 1px rgba(0,0,0,0.85),
     0 0 8px rgba(255,255,255,0.75);
 }
+.tl-click-marker{
+  position:absolute;top:0;bottom:0;width:2px;
+  background:transparent;z-index:9;pointer-events:none;
+  border-left:2px dashed #35d3d6;
+  box-shadow:0 0 6px rgba(53,211,214,0.55);
+}
+.tl-click-marker.hidden{display:none}
 .tl-mini{
   flex:0 0 26px;position:relative;background:var(--bg2);
   border-top:1px solid var(--border);cursor:pointer;overflow:hidden;
@@ -670,6 +677,12 @@ async function init() {
   // Start video-proxy polling in parallel with audio decode
   if (isVideo) startVideoProxyPolling();
 
+  // Create last-click marker DOM (hidden until the first click).
+  const clickMarker = document.createElement('div');
+  clickMarker.id = 'tl-click-marker';
+  clickMarker.className = 'tl-click-marker hidden';
+  document.getElementById('tl-content').appendChild(clickMarker);
+
   // Kick off heavy audio decode
   const phEl = document.getElementById('stage-ph');
   try {
@@ -921,7 +934,19 @@ function updatePlayheadOnly() {
   if (!player.paused && !userInteractingUntil) maybeFollowPlayhead(t);
 }
 
+function updateClickMarker() {
+  const m = document.getElementById('tl-click-marker');
+  if (!m) return;
+  if (lastClickT == null) {
+    m.classList.add('hidden');
+    return;
+  }
+  m.classList.remove('hidden');
+  m.style.left = (lastClickT * pxPerSec) + 'px';
+}
+
 let userInteractingUntil = 0;
+let lastClickT = null;
 function markUserInteraction(durMs=1500) {
   userInteractingUntil = performance.now() + durMs;
   setTimeout(() => { if (performance.now() >= userInteractingUntil) userInteractingUntil = 0; }, durMs);
@@ -1234,6 +1259,7 @@ function renderTimeline() {
 
   // Position playhead
   updatePlayheadOnly();
+  updateClickMarker();
   document.getElementById('zoom-readout').textContent =
     `${pxPerSec.toFixed(pxPerSec < 10 ? 1 : 0)} px/s`;
 }
@@ -1456,6 +1482,8 @@ function attachTimelineHandlers() {
         const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
         player.currentTime = clickT;
         if (player.paused) { player.play().catch(()=>{}); }
+        lastClickT = clickT;
+        updateClickMarker();
         selectSegment(st.segIdx);
       }
       return;
@@ -1472,6 +1500,8 @@ function attachTimelineHandlers() {
       const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
       player.currentTime = clickT;
       if (player.paused) { player.play().catch(()=>{}); }
+      lastClickT = clickT;
+      updateClickMarker();
 
       const segEl = ps.target.closest('.tl-seg');
       if (segEl) {
@@ -1498,6 +1528,7 @@ function zoomAtClientX(clientX, factor) {
   renderTimeline();
   const newScroll = timeAtCursor * newPx - cursorX;
   setScrollPx(newScroll);
+  updateClickMarker();
 }
 
 function zoomAtViewportCenter(factor) {
