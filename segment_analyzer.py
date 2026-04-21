@@ -687,31 +687,10 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
             ok_segments[i - 1]["cut_end"] = round(mid, 3)
             ok_segments[i]["cut_start"] = round(mid, 3)
 
-    # Clamp OK padding so it never enters NG time ranges (user-removed
-    # content). SILENCE is deliberately excluded — it's natural silence
-    # where the word's acoustic decay tail lives, and we want the padding
-    # to extend into it so the tail isn't chopped at Whisper's phonetic
-    # word boundary. Edge case: SILENCE followed immediately by NG — the
-    # padding may leak up to 0.25s into that NG. Accepted; it's rare and
-    # the simpler rule is worth it.
-    forbidden = sorted(
-        [(s["start"], s["end"]) for s in segments
-         if s.get("status") == "NG"],
-        key=lambda r: r[0],
-    )
-    for ok in ok_segments:
-        # cut_end must not cross into the next forbidden range
-        for fs, _fe in forbidden:
-            if fs >= ok["end"] - 1e-4:
-                if ok["cut_end"] > fs:
-                    ok["cut_end"] = round(fs, 3)
-                break
-        # cut_start must not start before the previous forbidden range ends
-        for _fs, fe in reversed(forbidden):
-            if fe <= ok["start"] + 1e-4:
-                if ok["cut_start"] < fe:
-                    ok["cut_start"] = round(fe, 3)
-                break
+    # Note: padding may extend across NG/SILENCE time ranges; only
+    # OK/FIX neighbors clamp each other (via the midpoint split above).
+    # NG time is user-removed audio, free for adjacent OK/FIX to borrow
+    # as acoustic padding.
 
     def _seg_audible(s):
         d = s.get("duration", 0)

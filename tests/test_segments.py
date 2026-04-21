@@ -473,25 +473,85 @@ class TestGenerateCutList:
         assert second["cut_start"] >= second["start"] - 1e-6
         assert second["cut_start"] >= 8.5 - 1e-6
 
-    def test_padding_does_not_enter_forbidden_region(self):
-        """OK 세그먼트의 padding이 인접 NG 영역으로 침범하지 않는다.
+    def test_padding_crosses_ng_to_midpoint_with_next_ok(self):
+        """Padding may extend across an adjacent NG range. Two OK blocks
+        separated only by a NG block should clamp at the MIDPOINT between
+        the two OK blocks' padded boundaries, not at the NG boundary.
 
-        이전 버그: 사용자가 시간 슬라이싱으로 컷을 만들면, 인접 OK의 tail padding
-        이 잘린 NG 영역까지 늘어나서 ffmpeg가 잘린 부분을 그대로 포함했다.
+        This reverses the previous rule (NG was a hard barrier). Rationale:
+        NG time is just user-removed audio — padding should be free to
+        borrow that silence/reverb tail; only OK/FIX neighbors need a
+        midpoint split to avoid overlap.
+
+        Values chosen so the padded boundaries genuinely OVERLAP and the
+        midpoint clamp actually fires:
+          A = [0.0, 1.0]  → cut_end   = 1.0 + 0.25 = 1.25
+          B = [1.35, 2.35] → cut_start = 1.35 - 0.15 = 1.20
+          1.20 < 1.25 → overlap → midpoint = (1.25 + 1.20) / 2 = 1.225
         """
         segs = [
             make_speech(["A"], 0.0, 1.0, status="OK",
                         corrected_text="A", corrections=[], gap_after=0.3),
             make_speech(["X"], 1.05, 1.3, status="NG", reason="manual"),
-            make_speech(["B"], 1.4, 2.4, status="OK",
+            make_speech(["B"], 1.35, 2.35, status="OK",
                         corrected_text="B", corrections=[], gap_after=0.3),
         ]
         cut = segment_analyzer.generate_cut_list(segs, "test.m4a")
         first, second = cut["segments"]
-        # 첫 OK의 tail padding은 NG 시작 시간 (1.05)을 넘으면 안 됨
-        assert first["cut_end"] <= 1.05 + 1e-6
-        # 두 번째 OK의 head padding은 NG 끝 (1.3) 이전으로 가면 안 됨
-        assert second["cut_start"] >= 1.3 - 1e-6
+        # Assertion 1: tail padding extends past NG start (1.25 > 1.05).
+        assert first["cut_end"] > 1.05 + 1e-6, (
+            "tail padding must now extend past NG start"
+        )
+        # Assertion 2: head padding extends back past NG end (1.20 < 1.30).
+        assert second["cut_start"] < 1.3 - 1e-6, (
+            "head padding must now extend back past NG end"
+        )
+        # Assertion 3: the overlap triggers the midpoint clamp — both
+        # boundaries land at (1.25 + 1.20) / 2 ≈ 1.225 (within 2 ms).
+        assert abs(first["cut_end"] - second["cut_start"]) < 2e-3
+
+    def test_padding_crosses_multiple_ng_segments(self):
+        """Transitive case: OK → NG → NG → OK. Padding still meets
+        only at the midpoint between the two OK blocks.
+
+        Spacing chosen so that A's tail-padded end (1.0+0.25=1.25) and
+        B's head-padded start (1.35-0.15=1.20) overlap, triggering the
+        midpoint clamp at (1.25+1.20)/2 ≈ 1.225.
+        """
+        segs = [
+            make_speech(["A"], 0.0, 1.0, status="OK",
+                        corrected_text="A", corrections=[], gap_after=0.3),
+            make_speech(["X"], 1.05, 1.15, status="NG", reason="manual"),
+            make_speech(["Y"], 1.2, 1.3, status="NG", reason="manual"),
+            make_speech(["B"], 1.35, 2.35, status="OK",
+                        corrected_text="B", corrections=[], gap_after=0.3),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "test.m4a")
+        first, second = cut["segments"]
+        assert abs(first["cut_end"] - second["cut_start"]) < 2e-3
+
+    def test_padding_at_timeline_edges_with_ng(self):
+        """NG at the very start / end of the timeline does not prevent
+        OK padding. Only the existing `max(0, …)` on cut_start applies
+        at t=0.
+
+        Spacing chosen so HEAD_PADDING (0.15s) actually reaches into the
+        leading NG (0.0–0.3): A starts at 0.4 → cut_start = 0.4-0.15 = 0.25 < 0.3.
+        Tail: A ends at 1.4 → cut_end = 1.4+0.25 = 1.65 > 1.6 (trailing NG start).
+        """
+        segs = [
+            make_speech(["X"], 0.0, 0.3, status="NG", reason="manual"),
+            make_speech(["A"], 0.4, 1.4, status="OK",
+                        corrected_text="A", corrections=[], gap_after=0.3),
+            make_speech(["Y"], 1.6, 2.0, status="NG", reason="manual"),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "test.m4a")
+        only = cut["segments"][0]
+        # head padding extends back into the leading NG (and stays >= 0)
+        assert only["cut_start"] < 0.3
+        assert only["cut_start"] >= 0.0
+        # tail padding extends forward into the trailing NG
+        assert only["cut_end"] > 1.6
 
 
 # ── generate_srt ─────────────────────────────────────────────────────
