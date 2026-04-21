@@ -318,6 +318,15 @@ button{font-family:inherit}
 }
 .tl-seg.narrow .tl-seg-text{display:none}
 .tl-seg.tiny .tl-seg-top{display:none}
+.tl-seg-edge{
+  position:absolute;top:0;bottom:0;width:6px;
+  cursor:ew-resize;z-index:6;background:transparent;
+}
+.tl-seg-edge.left{left:0}
+.tl-seg-edge.right{right:0}
+.tl-seg-edge:hover{background:rgba(255,255,255,0.08)}
+.tl-seg.ng .tl-seg-edge,
+.tl-seg.sil .tl-seg-edge{display:none}
 .tl-seg-cut{
   position:absolute;top:0;bottom:0;
   background:repeating-linear-gradient(45deg,
@@ -579,6 +588,11 @@ let pxPerSec = 60;
 const PX_PER_SEC_MIN = 2;
 const PX_PER_SEC_MAX = 600;
 let panStart = null;        // pending pan state
+
+// Edge-drag transient state: set on pointerdown on a .tl-seg-edge,
+// cleared on pointerup/cancel. Held at module scope so pointermove
+// (captured by the viewport) can reach it.
+let edgeDragState = null;
 
 // Segment text-edit draft (inspector textarea)
 let editTextDraft = '';
@@ -1100,6 +1114,19 @@ function renderTimeline() {
       </div>
     `;
 
+    if (!isNg && !isSil && seg.cut_start != null && seg.cut_end != null) {
+      const leftEdge = document.createElement('div');
+      leftEdge.className = 'tl-seg-edge left';
+      leftEdge.dataset.edge = 'head';
+      leftEdge.dataset.idx = i;
+      div.appendChild(leftEdge);
+      const rightEdge = document.createElement('div');
+      rightEdge.className = 'tl-seg-edge right';
+      rightEdge.dataset.edge = 'tail';
+      rightEdge.dataset.idx = i;
+      div.appendChild(rightEdge);
+    }
+
     // Cut-range shading within this seg
     if (seg.cut_ranges && seg.cut_ranges.length) {
       for (const [cs, ce] of seg.cut_ranges) {
@@ -1132,12 +1159,23 @@ function renderTimeline() {
     // so the user can see how far cut_start / cut_end extend beyond the
     // actual speech boundaries. Only OK/FIX carry cut_start/cut_end.
     if (!isNg && !isSil && seg.cut_start != null && seg.cut_end != null) {
+      const ensureZeroPad = (side) => {
+        const d = document.createElement('div');
+        d.className = 'tl-pad ' + side;
+        d.dataset.idx = i;
+        d.style.width = '0px';
+        d.style.left = (side === 'head'
+          ? seg.start * pxPerSec
+          : seg.end * pxPerSec) + 'px';
+        track.appendChild(d);
+      };
       // Head: positive padding = dashed extension before seg.start.
       //       Negative (trim-into-word) = red sliver overlay inside the seg.
       const headDelta = seg.start - seg.cut_start;
       if (headDelta > 1e-3) {
         const ph = document.createElement('div');
         ph.className = 'tl-pad head';
+        ph.dataset.idx = i;
         const padW = headDelta * pxPerSec;
         ph.style.left = (seg.cut_start * pxPerSec) + 'px';
         ph.style.width = Math.max(1, padW) + 'px';
@@ -1146,6 +1184,7 @@ function renderTimeline() {
       } else if (headDelta < -1e-3) {
         const ph = document.createElement('div');
         ph.className = 'tl-pad-trim head';
+        ph.dataset.idx = i;
         const trimW = (-headDelta) * pxPerSec;
         ph.style.left = (seg.start * pxPerSec) + 'px';
         ph.style.width = Math.max(1, trimW) + 'px';
@@ -1157,6 +1196,7 @@ function renderTimeline() {
       if (tailDelta > 1e-3) {
         const pt = document.createElement('div');
         pt.className = 'tl-pad tail';
+        pt.dataset.idx = i;
         const padW = tailDelta * pxPerSec;
         pt.style.left = (seg.end * pxPerSec) + 'px';
         pt.style.width = Math.max(1, padW) + 'px';
@@ -1165,11 +1205,22 @@ function renderTimeline() {
       } else if (tailDelta < -1e-3) {
         const pt = document.createElement('div');
         pt.className = 'tl-pad-trim tail';
+        pt.dataset.idx = i;
         const trimW = (-tailDelta) * pxPerSec;
         pt.style.left = (seg.cut_end * pxPerSec) + 'px';
         pt.style.width = Math.max(1, trimW) + 'px';
         if (trimW >= 24) pt.innerHTML = `<div class="tl-pad-label">−${Math.round((-tailDelta)*1000)}ms</div>`;
         track.appendChild(pt);
+      }
+      // If head or tail had no visible pad element yet, create an empty
+      // one so the live edge-drag handler has a stable element to mutate.
+      if (!track.querySelector(`.tl-pad.head[data-idx="${i}"],` +
+                               `.tl-pad-trim.head[data-idx="${i}"]`)) {
+        ensureZeroPad('head');
+      }
+      if (!track.querySelector(`.tl-pad.tail[data-idx="${i}"],` +
+                               `.tl-pad-trim.tail[data-idx="${i}"]`)) {
+        ensureZeroPad('tail');
       }
     }
   });
@@ -1244,6 +1295,32 @@ function attachTimelineHandlers() {
   //             segment under the cursor
   vp.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    // Edge-drag has priority over pan/seek when pointerdown hits an
+    // .tl-seg-edge. We still setPointerCapture so we get subsequent
+    // pointermove/up even if the cursor leaves the element.
+    const edgeEl = e.target.closest && e.target.closest('.tl-seg-edge');
+    if (edgeEl) {
+      const segIdx = parseInt(edgeEl.dataset.idx, 10);
+      const seg = allSegments[segIdx];
+      if (seg && seg.cut_start != null && seg.cut_end != null) {
+        edgeDragState = {
+          segIdx,
+          segStart: seg.start,
+          side: edgeEl.dataset.edge,  // 'head' | 'tail'
+          startX: e.clientX,
+          origCutStart: seg.cut_start,
+          origCutEnd: seg.cut_end,
+          segEnd: seg.end,
+          segDur: seg.end - seg.start,
+          moved: false,
+          pointerId: e.pointerId,
+          liveDelta: 0,
+        };
+        try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+        markUserInteraction(1500);
+        return;
+      }
+    }
     panStart = {
       x: e.clientX, y: e.clientY,
       scroll0: scrollPx(),
@@ -1256,6 +1333,86 @@ function attachTimelineHandlers() {
   });
 
   vp.addEventListener('pointermove', (e) => {
+    if (edgeDragState) {
+      const dx = e.clientX - edgeDragState.startX;
+      if (!edgeDragState.moved && Math.abs(dx) > 3) {
+        edgeDragState.moved = true;
+      }
+      if (!edgeDragState.moved) return;
+      // dx>0 means drag right. For the HEAD edge, dragging right shrinks
+      // padding (head_extra smaller); for the TAIL edge, dragging right
+      // grows padding (tail_extra larger). Expressed as a delta to the
+      // existing head_extra/tail_extra:
+      //   head_extra delta = -dx / pxPerSec
+      //   tail_extra delta = +dx / pxPerSec
+      const dt = dx / pxPerSec;
+      const seg = allSegments[edgeDragState.segIdx];
+      if (!seg) return;
+      const minExtra = -(edgeDragState.segDur - 0.05);
+      let delta;
+      if (edgeDragState.side === 'head') {
+        const origExtra = seg.head_extra || 0;
+        delta = -dt;
+        const newExtra = Math.max(minExtra, origExtra + delta);
+        delta = newExtra - origExtra;
+      } else {
+        const origExtra = seg.tail_extra || 0;
+        delta = dt;
+        const newExtra = Math.max(minExtra, origExtra + delta);
+        delta = newExtra - origExtra;
+      }
+      edgeDragState.liveDelta = delta;
+
+      // Visually move the head/tail padding box to preview the result.
+      // The server-truth refresh on pointerup will overwrite these
+      // ad-hoc DOM changes. The pad elements are tagged with data-idx
+      // in Step 7 so we can look them up by segment index.
+      const segEl = document.querySelector(`.tl-seg[data-idx="${edgeDragState.segIdx}"]`);
+      if (segEl) {
+        if (edgeDragState.side === 'head') {
+          const newCutStart = edgeDragState.origCutStart - delta;
+          const headPad = document.querySelector(
+            `.tl-pad.head[data-idx="${edgeDragState.segIdx}"],` +
+            `.tl-pad-trim.head[data-idx="${edgeDragState.segIdx}"]`
+          );
+          if (headPad) {
+            const headDelta = seg.start - newCutStart;
+            if (headDelta > 1e-3) {
+              headPad.className = 'tl-pad head';
+              headPad.style.left = (newCutStart * pxPerSec) + 'px';
+              headPad.style.width = (headDelta * pxPerSec) + 'px';
+            } else if (headDelta < -1e-3) {
+              headPad.className = 'tl-pad-trim head';
+              headPad.style.left = (seg.start * pxPerSec) + 'px';
+              headPad.style.width = ((-headDelta) * pxPerSec) + 'px';
+            } else {
+              headPad.style.width = '0px';
+            }
+          }
+        } else {
+          const newCutEnd = edgeDragState.origCutEnd + delta;
+          const tailPad = document.querySelector(
+            `.tl-pad.tail[data-idx="${edgeDragState.segIdx}"],` +
+            `.tl-pad-trim.tail[data-idx="${edgeDragState.segIdx}"]`
+          );
+          if (tailPad) {
+            const tailDelta = newCutEnd - seg.end;
+            if (tailDelta > 1e-3) {
+              tailPad.className = 'tl-pad tail';
+              tailPad.style.left = (seg.end * pxPerSec) + 'px';
+              tailPad.style.width = (tailDelta * pxPerSec) + 'px';
+            } else if (tailDelta < -1e-3) {
+              tailPad.className = 'tl-pad-trim tail';
+              tailPad.style.left = (newCutEnd * pxPerSec) + 'px';
+              tailPad.style.width = ((-tailDelta) * pxPerSec) + 'px';
+            } else {
+              tailPad.style.width = '0px';
+            }
+          }
+        }
+      }
+      return;
+    }
     if (!panStart) return;
     const dx = e.clientX - panStart.x;
     const dy = e.clientY - panStart.y;
@@ -1269,6 +1426,33 @@ function attachTimelineHandlers() {
   });
 
   const onPointerEnd = (e) => {
+    if (edgeDragState) {
+      const st = edgeDragState;
+      edgeDragState = null;
+      try { vp.releasePointerCapture(st.pointerId); } catch (_) {}
+      // pointercancel (OS/browser took over the pointer) should NOT
+      // commit. Re-render the timeline to restore authoritative pad
+      // positions and abandon the in-flight live-drag tweaks.
+      if (e.type === 'pointercancel') {
+        if (st.moved) renderTimeline();
+        return;
+      }
+      if (st.moved && Math.abs(st.liveDelta) > 1e-4) {
+        // Commit to the server. refreshFromCutList re-renders and
+        // overrides our in-flight visual tweaks.
+        adjustPadding(st.segStart, st.side, st.liveDelta);
+      } else {
+        // No commit — the user clicked the edge but didn't drag past
+        // the threshold. Treat as a normal click on the underlying seg.
+        const rect = vp.getBoundingClientRect();
+        const clickX = st.startX - rect.left + scrollPx();
+        const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
+        player.currentTime = clickT;
+        if (player.paused) { player.play().catch(()=>{}); }
+        selectSegment(st.segIdx);
+      }
+      return;
+    }
     if (!panStart) return;
     const ps = panStart;
     panStart = null;
@@ -1280,18 +1464,13 @@ function attachTimelineHandlers() {
       const clickX = ps.x - rect.left + scrollPx();
       const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
       player.currentTime = clickT;
-      // Start playback from the clicked point (continues if already playing).
       if (player.paused) { player.play().catch(()=>{}); }
 
       const segEl = ps.target.closest('.tl-seg');
       if (segEl) {
         const idx = parseInt(segEl.dataset.idx, 10);
         if (idx !== selectedIdx) {
-          document.querySelectorAll('.tl-seg.selected').forEach(el => el.classList.remove('selected'));
-          selectedIdx = idx;
-          segEl.classList.add('selected');
-          editTextDraft = '';
-          renderInspector();
+          selectSegment(idx);
         }
       }
     }
@@ -1478,34 +1657,7 @@ function renderInspector() {
       <button class="btn" onclick="playSelectedSegment()">▶ 재생</button>
     </div>`;
 
-    // Padding controls for OK/FIX
-    if (seg.cut_start != null && seg.cut_end != null) {
-      // Display signed millisecond values — negative means cut_start has
-      // advanced past the effective speech start (or cut_end has retreated
-      // before seg.end), trimming into the word itself.
-      const headMs = Math.round((effStart - seg.cut_start) * 1000);
-      const tailMs = Math.round((seg.cut_end - seg.end) * 1000);
-      const headExtra = Math.round((seg.head_extra || 0) * 1000);
-      const tailExtra = Math.round((seg.tail_extra || 0) * 1000);
-      const hasExtras = headExtra !== 0 || tailExtra !== 0;
-      const fmtExtra = (ms) => ms === 0 ? '' : ` (${ms > 0 ? '+' : ''}${ms})`;
-      actionsHtml += `<div class="insp-row-label">Padding (±100ms)</div>
-      <div class="insp-row">
-        <div class="pad-group">
-          <span class="pad-side">머리</span>
-          <button class="pad-btn" onclick="adjustPadding('head',-0.10)">−</button>
-          <span class="pad-val">${headMs}ms${fmtExtra(headExtra)}</span>
-          <button class="pad-btn" onclick="adjustPadding('head',0.10)">+</button>
-        </div>
-        <div class="pad-group">
-          <span class="pad-side">꼬리</span>
-          <button class="pad-btn" onclick="adjustPadding('tail',-0.10)">−</button>
-          <span class="pad-val">${tailMs}ms${fmtExtra(tailExtra)}</span>
-          <button class="pad-btn" onclick="adjustPadding('tail',0.10)">+</button>
-        </div>
-        <button class="btn" ${hasExtras?'':'disabled'} onclick="resetPadding()">초기화</button>
-      </div>`;
-    }
+
   }
 
   // Text-edit textarea (slice UI moved to the main timeline — Alt+drag)
@@ -1569,31 +1721,16 @@ async function handleMerge(headIdx) {
   } else toast('합치기 실패: ' + (r.error||'unknown'), true);
 }
 
-async function adjustPadding(side, delta) {
-  if (selectedIdx < 0) return;
-  const seg = allSegments[selectedIdx];
-  if (seg.cut_start == null) return;
+async function adjustPadding(segStart, side, delta) {
   const resp = await fetch('/api/adjust-padding', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({start: seg.start, action: 'adjust', side, delta}),
+    body: JSON.stringify({start: segStart, action: 'adjust', side, delta}),
   });
   const r = await resp.json();
   if (r.ok) { refreshFromCutList(r.cut_list); refreshUndoBtn(); }
   else toast('Padding 실패: ' + (r.error||'unknown'), true);
 }
 
-async function resetPadding() {
-  if (selectedIdx < 0) return;
-  const seg = allSegments[selectedIdx];
-  if (seg.cut_start == null) return;
-  const resp = await fetch('/api/adjust-padding', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({start: seg.start, action: 'reset'}),
-  });
-  const r = await resp.json();
-  if (r.ok) { refreshFromCutList(r.cut_list); refreshUndoBtn(); }
-  else toast('초기화 실패: ' + (r.error||'unknown'), true);
-}
 
 async function applyTextEdit() {
   if (selectedIdx < 0) return;
