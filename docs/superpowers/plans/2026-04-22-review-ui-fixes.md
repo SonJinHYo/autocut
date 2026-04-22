@@ -36,6 +36,8 @@ protection we need.
 
 The test currently fails if padding crosses into a NG range. After Fix #1 it should pass when padding *does* cross, stopping only at the midpoint with the next OK.
 
+> **Implementation note:** The timing constants in the code blocks below were tightened during implementation so that the padded boundaries actually overlap (`HEAD_PADDING=0.15` / `TAIL_PADDING=0.25` are small enough that the plan's original draft spacings left a gap and the midpoint clamp never fired). The tests as committed in `tests/test_segments.py` are authoritative; the numbers here are preserved as the draft intent.
+
 Open `tests/test_segments.py`, locate the `test_padding_does_not_enter_forbidden_region` method inside `class TestGenerateCutList` (near line 476), and replace it with:
 
 ```python
