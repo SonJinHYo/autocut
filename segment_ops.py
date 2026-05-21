@@ -255,6 +255,48 @@ def split_segment_at_word(segments: list, idx: int, split_at_word: int,
     return True
 
 
+def split_segment_at_playhead(segments: list, idx: int, t: float) -> bool:
+    """segments[idx]를 시각 t에 가장 가까운 단어 경계에서 분할한다.
+
+    양쪽 절반 모두 부모 블럭의 자막 전체를 `subtitle` 필드로 갖는다.
+    cmd+b 블레이드가 타이밍/오디오 편집용이고 화면 자막은 끊기지
+    않게 하기 위함이다. OK/FIX이고 단어가 2개 이상인 세그먼트만
+    분할 가능하다.
+
+    split_segment_at_word와 동일하게 이후 인덱스가 +1 밀린다.
+    성공 시 True를 반환한다.
+    """
+    if idx < 0 or idx >= len(segments):
+        return False
+    seg = segments[idx]
+    if seg.get('type') != 'SPEECH':
+        return False
+    if seg.get('status') not in ('OK', 'FIX'):
+        return False
+    words = seg.get('words') or []
+    if len(words) < 2:
+        return False
+
+    # 단어 경계(인덱스 1..n-1) 중 중점 시각이 t에 가장 가까운 것
+    boundaries = [
+        ((words[i - 1]['end'] + words[i]['start']) / 2.0, i)
+        for i in range(1, len(words))
+    ]
+    _, split_at = min(boundaries, key=lambda b: abs(b[0] - t))
+
+    caption = (seg.get('subtitle') or seg.get('corrected_text')
+               or seg.get('text', ''))
+    status = seg['status']
+
+    if not split_segment_at_word(segments, idx, split_at,
+                                 head_status=status, tail_status=status):
+        return False
+
+    segments[idx]['subtitle'] = caption
+    segments[idx + 1]['subtitle'] = caption
+    return True
+
+
 def merge_adjacent_segments(segments: list, head_idx: int) -> bool:
     """Merge segments[head_idx] with the next SPEECH segment.
 

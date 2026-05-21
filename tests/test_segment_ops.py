@@ -697,3 +697,67 @@ class TestMergeAdjacent:
         segment_ops.merge_adjacent_segments(segs, 0)
         assert "suspect_word_indices" not in segs[0]
         assert "reprocessed_word_indices" not in segs[0]
+
+
+class TestSplitSegmentAtPlayhead:
+    def test_splits_into_two(self):
+        segs = [make_speech(["가", "나", "다", "라"], 0.0, 4.0, status="OK")]
+        ok = segment_ops.split_segment_at_playhead(segs, 0, 2.4)
+        assert ok is True
+        assert len(segs) == 2
+
+    def test_both_halves_get_full_caption(self):
+        segs = [make_speech(["안녕", "하세요", "여러분"], 0.0, 3.0,
+                            status="OK", corrected_text="안녕하세요 여러분")]
+        segment_ops.split_segment_at_playhead(segs, 0, 1.5)
+        assert segs[0]["subtitle"] == "안녕하세요 여러분"
+        assert segs[1]["subtitle"] == "안녕하세요 여러분"
+
+    def test_caption_falls_back_to_text(self):
+        segs = [make_speech(["하나", "둘", "셋"], 0.0, 3.0, status="OK")]
+        segment_ops.split_segment_at_playhead(segs, 0, 1.5)
+        assert segs[0]["subtitle"] == "하나 둘 셋"
+        assert segs[1]["subtitle"] == "하나 둘 셋"
+
+    def test_rejects_single_word_segment(self):
+        segs = [make_speech(["혼자"], 0.0, 1.0, status="OK")]
+        assert segment_ops.split_segment_at_playhead(segs, 0, 0.5) is False
+        assert len(segs) == 1
+
+    def test_rejects_ng_segment(self):
+        segs = [make_speech(["가", "나"], 0.0, 2.0, status="NG", reason="retake")]
+        assert segment_ops.split_segment_at_playhead(segs, 0, 1.0) is False
+
+    def test_rejects_silence(self):
+        segs = [{"type": "SILENCE", "start": 0.0, "end": 2.0, "duration": 2.0,
+                 "text": "", "words": [], "status": "SILENCE"}]
+        assert segment_ops.split_segment_at_playhead(segs, 0, 1.0) is False
+
+    def test_preserves_status(self):
+        """OK 부모를 corrections 없이 분할하면 양쪽 절반 모두 OK."""
+        segs = [make_speech(["가", "나", "다"], 0.0, 3.0, status="OK")]
+        segment_ops.split_segment_at_playhead(segs, 0, 1.5)
+        assert segs[0]["status"] == "OK"
+        assert segs[1]["status"] == "OK"
+
+    def test_rejects_bad_index(self):
+        segs = [make_speech(["가", "나"], 0.0, 2.0, status="OK")]
+        assert segment_ops.split_segment_at_playhead(segs, 5, 1.0) is False
+
+    def test_uses_existing_subtitle_over_corrected_text(self):
+        """부모에 이미 subtitle이 있으면 corrected_text보다 우선."""
+        segs = [make_speech(["A", "B"], 0.0, 2.0, status="OK",
+                            corrected_text="other", subtitle="override")]
+        segment_ops.split_segment_at_playhead(segs, 0, 1.0)
+        assert segs[0]["subtitle"] == "override"
+        assert segs[1]["subtitle"] == "override"
+
+    def test_accepts_fix_segment(self):
+        """FIX 세그먼트도 분할 가능하다."""
+        segs = [make_speech(["가", "나", "다"], 0.0, 3.0, status="FIX",
+                            corrected_text="가 나 다")]
+        ok = segment_ops.split_segment_at_playhead(segs, 0, 1.5)
+        assert ok is True
+        assert len(segs) == 2
+        assert segs[0]["subtitle"] == "가 나 다"
+        assert segs[1]["subtitle"] == "가 나 다"
