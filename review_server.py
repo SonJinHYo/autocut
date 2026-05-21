@@ -433,6 +433,39 @@ def merge_api():
     return jsonify({"ok": True, "cut_list": new_cut_list})
 
 
+@app.route("/api/split-segment", methods=["POST"])
+def split_segment_api():
+    """재생바 시각 t에서 SPEECH 세그먼트를 분할한다.
+
+    Payload: { "start": <float head seg start>, "t": <float playhead sec> }
+    양쪽 절반은 부모 자막 전체를 subtitle 필드로 갖는다.
+    """
+    data = request.json or {}
+    seg_start = data.get("start")
+    t = data.get("t")
+
+    if STATE.get("flat_segments") is None:
+        return jsonify({"ok": False, "error": "No segments loaded"}), 400
+    if seg_start is None or t is None:
+        return jsonify({"ok": False, "error": "Missing start/t"}), 400
+
+    idx, seg = _find_segment_by_start(float(seg_start))
+    if seg is None:
+        return jsonify({"ok": False, "error": "Segment not found"}), 404
+
+    _push_history()
+    ok = segment_ops.split_segment_at_playhead(
+        STATE["flat_segments"], idx, float(t))
+    if not ok:
+        # 변이 없음 → 유령 undo 항목 방지
+        if STATE["history"]:
+            STATE["history"].pop()
+        return jsonify({"ok": False, "error": "Split rejected"}), 400
+
+    new_cut_list = _rederive_cut_list()
+    return jsonify({"ok": True, "cut_list": new_cut_list})
+
+
 @app.route("/api/adjust-padding", methods=["POST"])
 def adjust_padding_api():
     """Adjust or reset per-segment head/tail padding extras.
