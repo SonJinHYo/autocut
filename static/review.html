@@ -1336,7 +1336,6 @@ function attachTimelineHandlers() {
       const clickX = ps.x - rect.left + scrollPx();
       const clickT = Math.max(0, Math.min(totalDuration, clickX / pxPerSec));
       player.currentTime = clickT;
-      if (player.paused) { player.play().catch(()=>{}); }
       lastClickT = clickT;
       updateClickMarker();
 
