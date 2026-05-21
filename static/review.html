@@ -1728,6 +1728,42 @@ async function applyTextEdit() {
   } else toast('텍스트 실패: ' + (r.error||'unknown'), true);
 }
 
+async function handleSplitAtPlayhead() {
+  if (!player) return;
+  const t = player.currentTime;
+  let target = null;
+  for (const s of allSegments) {
+    if (s.start <= t && t < s.end) { target = s; break; }
+  }
+  if (!target) { toast('재생바가 블럭 위에 없습니다'); return; }
+  const status = statusOf(target);
+  if (status !== 'OK' && status !== 'FIX') {
+    toast('OK/FIX 블럭만 분할할 수 있습니다');
+    return;
+  }
+  try {
+    const resp = await fetch('/api/split-segment', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({start: target.start, t}),
+    });
+    const r = await resp.json();
+    if (r.ok) {
+      refreshFromCutList(r.cut_list);
+      refreshUndoBtn();
+      // 분할 후 재생바 위치의 블럭(= tail 절반)을 선택
+      for (let i = 0; i < allSegments.length; i++) {
+        const s = allSegments[i];
+        if (s.start <= t && t < s.end) { selectSegment(i); break; }
+      }
+      toast('블럭 분할됨');
+    } else {
+      toast('분할 실패: ' + (r.error || 'unknown'), true);
+    }
+  } catch (e) {
+    toast('분할 실패: ' + e.message, true);
+  }
+}
+
 async function handleUndo() {
   const resp = await fetch('/api/undo', {method: 'POST'});
   const r = await resp.json();
@@ -1936,6 +1972,9 @@ function onKeyDown(e) {
       e.preventDefault(); zoomAtViewportCenter(1/1.3); return;
     case 'Digit0': case 'Numpad0':
       e.preventDefault(); zoomToFit(); return;
+    case 'KeyB':
+      if (e.metaKey) { e.preventDefault(); handleSplitAtPlayhead(); }
+      return;
     case 'KeyZ':
       if (e.metaKey || e.ctrlKey) { e.preventDefault(); handleUndo(); }
       return;
