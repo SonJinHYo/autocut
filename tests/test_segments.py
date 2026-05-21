@@ -463,15 +463,42 @@ class TestGenerateCutList:
         assert cut["summary"]["text_corrections"] == 1
 
     def test_head_tail_padding(self):
-        """OK 세그먼트의 head/tail padding은 인접 NG/SILENCE 영역에 침범하지 않음."""
+        """마지막 OK/FIX 세그먼트: head padding은 start 앞으로, tail
+        padding은 end 뒤로 적용된다. 직전 OK와는 NG로 분리돼 있어 묵음
+        보존 스냅이 아니라 현행 패딩이 그대로 남는다."""
         segs = self._make_segments()
         cut = segment_analyzer.generate_cut_list(segs, "test.m4a")
         second = cut["segments"][1]
-        # 마지막 OK이고 뒤에 forbidden 없음 → tail padding 적용
-        assert second["cut_end"] > second["end"]
-        # 직전이 SILENCE [7.3, 8.5]이라 head padding은 SILENCE.end로 clamp
-        assert second["cut_start"] >= second["start"] - 1e-6
-        assert second["cut_start"] >= 8.5 - 1e-6
+        assert second["cut_end"] > second["end"]       # tail padding 적용
+        assert second["cut_start"] < second["start"]   # head padding 적용
+
+    def test_no_ng_between_ok_preserves_gap(self):
+        """NG 없는 인접 OK 쌍 → 뒤 세그먼트 cut_start가 앞 cut_end에
+        맞붙어 그 사이 묵음이 출력에 보존된다."""
+        segs = [
+            make_speech(["가"], 0.0, 1.0, status="OK",
+                        corrected_text="가", corrections=[], gap_after=0.3),
+            make_silence(1.0, 4.0),
+            make_speech(["나"], 4.0, 5.0, status="OK",
+                        corrected_text="나", corrections=[], gap_after=0.3),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        first, second = cut["segments"]
+        assert second["cut_start"] == first["cut_end"]
+
+    def test_ng_between_ok_keeps_tight_clamp(self):
+        """NG를 사이에 둔 OK 쌍 → 묵음 보존 안 함. 패딩이 겹치면
+        중점 클램프(현행 동작)."""
+        segs = [
+            make_speech(["A"], 0.0, 1.0, status="OK",
+                        corrected_text="A", corrections=[], gap_after=0.3),
+            make_speech(["X"], 1.05, 1.3, status="NG", reason="manual"),
+            make_speech(["B"], 1.35, 2.35, status="OK",
+                        corrected_text="B", corrections=[], gap_after=0.3),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        first, second = cut["segments"]
+        assert abs(first["cut_end"] - second["cut_start"]) < 2e-3
 
     def test_padding_crosses_ng_to_midpoint_with_next_ok(self):
         """Padding may extend across an adjacent NG range. Two OK blocks

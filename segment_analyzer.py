@@ -656,6 +656,10 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
     ng_segments = []
     silence_segments = []
 
+    # ok_segments[i] 앞에(직전 OK 이후) NG가 있었는지 기록
+    ok_ng_before = []
+    ng_since_last_ok = False
+
     for seg in segments:
         entry = {
             "start": seg["start"],
@@ -687,28 +691,32 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
             entry["tail_extra"] = tail_extra
             entry["cut_ranges"] = seg.get("cut_ranges", [])
             ok_segments.append(entry)
+            ok_ng_before.append(ng_since_last_ok)
+            ng_since_last_ok = False
         elif seg["status"] == "NG":
             entry["reason"] = seg.get("reason", "")
             # Preserve gap_after/corrections so a re-toggle to OK keeps state
             entry["gap_after"] = seg.get("gap_after", MIN_GAP_SAME_TOPIC)
             entry["corrections"] = seg.get("corrections", [])
             ng_segments.append(entry)
+            ng_since_last_ok = True
         elif seg["status"] == "SILENCE":
             silence_segments.append(entry)
 
-    # Ensure padding doesn't overlap between adjacent OK segments
+    # 인접 OK/FIX 세그먼트 경계 처리:
+    #  • 사이에 NG 없음 → 원본 묵음 보존: 뒤 세그먼트 cut_start를 앞
+    #    cut_end에 맞붙여 두 렌더 청크가 abut → concat 시 묵음 포함.
+    #  • 사이에 NG 있음 → NG 데드에어 제거. 패딩이 겹치면 중점 클램프.
     for i in range(1, len(ok_segments)):
-        prev_end = ok_segments[i - 1]["cut_end"]
-        curr_start = ok_segments[i]["cut_start"]
-        if curr_start < prev_end:
-            mid = (prev_end + curr_start) / 2
-            ok_segments[i - 1]["cut_end"] = round(mid, 3)
-            ok_segments[i]["cut_start"] = round(mid, 3)
-
-    # Note: padding may extend across NG/SILENCE time ranges; only
-    # OK/FIX neighbors clamp each other (via the midpoint split above).
-    # NG time is user-removed audio, free for adjacent OK/FIX to borrow
-    # as acoustic padding.
+        if not ok_ng_before[i]:
+            ok_segments[i]["cut_start"] = ok_segments[i - 1]["cut_end"]
+        else:
+            prev_end = ok_segments[i - 1]["cut_end"]
+            curr_start = ok_segments[i]["cut_start"]
+            if curr_start < prev_end:
+                mid = (prev_end + curr_start) / 2
+                ok_segments[i - 1]["cut_end"] = round(mid, 3)
+                ok_segments[i]["cut_start"] = round(mid, 3)
 
     def _seg_audible(s):
         d = s.get("duration", 0)
