@@ -633,6 +633,23 @@ def _fallback_analysis(segments: list) -> list:
     return segments
 
 
+_SUBTITLE_PUNCT_RE = re.compile(r'[^\w\s]', re.UNICODE)
+_WHITESPACE_RE = re.compile(r'\s+')
+
+
+def _clean_subtitle_text(text: str) -> str:
+    """자막 표시용으로 모든 문장부호를 제거한다.
+
+    한글·영문·숫자·공백만 남기고 연속 공백을 1칸으로 정리한다. 출력
+    단계에서만 적용하므로, 서브에이전트와 effective-start 로직이 쓰는
+    세그먼트 원본 텍스트의 문장부호는 그대로 보존된다.
+    """
+    if not text:
+        return text or ""
+    cleaned = _SUBTITLE_PUNCT_RE.sub('', text)
+    return _WHITESPACE_RE.sub(' ', cleaned).strip()
+
+
 def generate_cut_list(segments: list, source_file: str) -> dict:
     """Generate the final cut list JSON."""
     ok_segments = []
@@ -645,7 +662,8 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
             "end": seg["end"],
             "duration": seg["duration"],
             "status": seg["status"],
-            "text": seg.get("corrected_text", seg["text"]),
+            "text": _clean_subtitle_text(
+                seg.get("subtitle") or seg.get("corrected_text") or seg["text"]),
             "original_text": seg["text"],
             "words": seg.get("words", []),
             "suspect_word_indices": seg.get("suspect_word_indices", []),

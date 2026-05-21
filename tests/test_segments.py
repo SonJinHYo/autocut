@@ -779,3 +779,41 @@ class TestMockData:
         assert cut["summary"]["total_segments"] == len(segs)
         # 패턴 A 시나리오로 인해 최소 1개 NG가 있어야 함
         assert cut["summary"]["ng_segments"] >= 1
+
+
+# ── _clean_subtitle_text / 자막 정제 ──────────────────────────────────
+
+class TestCleanSubtitleText:
+    def test_removes_sentence_punctuation(self):
+        assert segment_analyzer._clean_subtitle_text("안녕하세요.") == "안녕하세요"
+        assert segment_analyzer._clean_subtitle_text("정말?") == "정말"
+        assert segment_analyzer._clean_subtitle_text("좋아요!") == "좋아요"
+
+    def test_removes_quotes_and_misc(self):
+        assert segment_analyzer._clean_subtitle_text('그가 "안녕"이라고') == "그가 안녕이라고"
+        assert segment_analyzer._clean_subtitle_text("끝났다…") == "끝났다"
+        assert segment_analyzer._clean_subtitle_text("하나, 둘, 셋") == "하나 둘 셋"
+
+    def test_keeps_hangul_latin_digits(self):
+        assert segment_analyzer._clean_subtitle_text("2025년 AI 시대") == "2025년 AI 시대"
+
+    def test_collapses_whitespace(self):
+        assert segment_analyzer._clean_subtitle_text("가  나   다") == "가 나 다"
+
+    def test_empty_input(self):
+        assert segment_analyzer._clean_subtitle_text("") == ""
+        assert segment_analyzer._clean_subtitle_text(None) == ""
+
+    def test_cut_list_strips_punct_keeps_original(self):
+        segs = [make_speech(["문장입니다."], 0.0, 1.0, status="OK",
+                            corrected_text="문장입니다.", corrections=[], gap_after=0.3)]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        assert cut["segments"][0]["text"] == "문장입니다"
+        assert cut["segments"][0]["original_text"] == "문장입니다."
+
+    def test_subtitle_field_overrides_text(self):
+        segs = [make_speech(["원래", "텍스트"], 0.0, 2.0, status="OK",
+                            corrected_text="원래 텍스트", corrections=[],
+                            gap_after=0.3, subtitle="대체 자막.")]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        assert cut["segments"][0]["text"] == "대체 자막"
