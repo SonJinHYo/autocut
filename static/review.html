@@ -1587,7 +1587,7 @@ function renderInspector() {
   // Text body
   let textHtml = '';
   if (isSil) {
-    textHtml = `<span style="color:var(--fg3)">silence ${seg.duration.toFixed(1)}s (→ 0.3s compressed)</span>`;
+    textHtml = `<span style="color:var(--fg3)">silence ${seg.duration.toFixed(1)}s (유지됨)</span>`;
   } else if (seg.corrections && seg.corrections.length) {
     textHtml = renderCorrectedText(seg) + `<br><span style="color:var(--fg3);font-size:11px">원본: </span><span style="color:var(--fg3);font-size:12px">${renderOriginalText(seg)}</span>`;
   } else if ((seg.suspect_word_indices || []).length || (seg.reprocessed_word_indices || []).length) {
