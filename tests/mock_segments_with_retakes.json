@@ -1,0 +1,121 @@
+[
+  {
+    "type": "SPEECH",
+    "start": 0.5,
+    "end": 6.0,
+    "duration": 5.5,
+    "text": "안녕하세요 오늘은 신작 영화 리뷰를 해보려고 합니다",
+    "status": "OK",
+    "_test_expected": "OK",
+    "_test_note": "정상 인트로",
+    "words": [
+      {"word": "안녕하세요", "start": 0.5, "end": 1.2},
+      {"word": "오늘은", "start": 1.3, "end": 1.7},
+      {"word": "신작", "start": 1.8, "end": 2.2},
+      {"word": "영화", "start": 2.3, "end": 2.6},
+      {"word": "리뷰를", "start": 2.7, "end": 3.1},
+      {"word": "해보려고", "start": 3.2, "end": 3.7},
+      {"word": "합니다", "start": 3.8, "end": 4.3}
+    ]
+  },
+  {
+    "type": "SPEECH",
+    "start": 6.5,
+    "end": 9.0,
+    "duration": 2.5,
+    "text": "이 영화의 가장 큰 매력은",
+    "status": "OK",
+    "_test_expected": "NG (retake)",
+    "_test_note": "패턴 A: 다음 세그먼트가 더 완성된 형태",
+    "words": [
+      {"word": "이", "start": 6.5, "end": 6.7},
+      {"word": "영화의", "start": 6.8, "end": 7.2},
+      {"word": "가장", "start": 7.3, "end": 7.6},
+      {"word": "큰", "start": 7.7, "end": 7.9},
+      {"word": "매력은", "start": 8.0, "end": 8.4}
+    ]
+  },
+  {
+    "type": "SPEECH",
+    "start": 9.5,
+    "end": 14.5,
+    "duration": 5.0,
+    "text": "이 영화의 가장 큰 매력은 캐릭터들의 입체적인 감정 표현입니다",
+    "status": "OK",
+    "_test_expected": "OK",
+    "_test_note": "패턴 A의 완성된 발화",
+    "words": [
+      {"word": "이", "start": 9.5, "end": 9.7},
+      {"word": "영화의", "start": 9.8, "end": 10.2},
+      {"word": "가장", "start": 10.3, "end": 10.6},
+      {"word": "큰", "start": 10.7, "end": 10.9},
+      {"word": "매력은", "start": 11.0, "end": 11.4},
+      {"word": "캐릭터들의", "start": 11.5, "end": 12.1},
+      {"word": "입체적인", "start": 12.2, "end": 12.8},
+      {"word": "감정", "start": 12.9, "end": 13.2},
+      {"word": "표현입니다", "start": 13.3, "end": 13.9}
+    ]
+  },
+  {
+    "type": "SPEECH",
+    "start": 15.0,
+    "end": 20.5,
+    "duration": 5.5,
+    "text": "특히 주인공 주인공이 마지막 장면에서 보여주는 표정 연기가 인상적이었습니다",
+    "status": "OK",
+    "_test_expected": "FIX",
+    "_test_note": "패턴 B: '주인공' 더듬거림 → corrected_text에서 첫 번째 제거",
+    "words": [
+      {"word": "특히", "start": 15.0, "end": 15.4},
+      {"word": "주인공", "start": 15.5, "end": 15.9},
+      {"word": "주인공이", "start": 16.0, "end": 16.5},
+      {"word": "마지막", "start": 16.6, "end": 17.0},
+      {"word": "장면에서", "start": 17.1, "end": 17.6},
+      {"word": "보여주는", "start": 17.7, "end": 18.2},
+      {"word": "표정", "start": 18.3, "end": 18.6},
+      {"word": "연기가", "start": 18.7, "end": 19.1},
+      {"word": "인상적이었습니다", "start": 19.2, "end": 20.0}
+    ]
+  },
+  {
+    "type": "SPEECH",
+    "start": 21.0,
+    "end": 25.5,
+    "duration": 4.5,
+    "text": "감독은 10년 전에 아니 5년 전에 데뷔한 신인 감독입니다",
+    "status": "OK",
+    "_test_expected": "FIX",
+    "_test_note": "패턴 C: 자기 교정 (10년→5년) → corrected_text에서 잘못된 부분 제거",
+    "words": [
+      {"word": "감독은", "start": 21.0, "end": 21.5},
+      {"word": "10년", "start": 21.6, "end": 22.0},
+      {"word": "전에", "start": 22.1, "end": 22.4},
+      {"word": "아니", "start": 22.5, "end": 22.8},
+      {"word": "5년", "start": 22.9, "end": 23.2},
+      {"word": "전에", "start": 23.3, "end": 23.6},
+      {"word": "데뷔한", "start": 23.7, "end": 24.1},
+      {"word": "신인", "start": 24.2, "end": 24.5},
+      {"word": "감독입니다", "start": 24.6, "end": 25.1}
+    ]
+  },
+  {
+    "type": "SPEECH",
+    "start": 26.0,
+    "end": 32.0,
+    "duration": 6.0,
+    "text": "결론적으로 이 영화는 정말 정말 추천할 만한 작품입니다",
+    "status": "OK",
+    "_test_expected": "OK",
+    "_test_note": "수사적 강조 반복 ('정말 정말')은 NG 아님",
+    "words": [
+      {"word": "결론적으로", "start": 26.0, "end": 26.7},
+      {"word": "이", "start": 26.8, "end": 26.9},
+      {"word": "영화는", "start": 27.0, "end": 27.4},
+      {"word": "정말", "start": 27.5, "end": 27.8},
+      {"word": "정말", "start": 27.9, "end": 28.2},
+      {"word": "추천할", "start": 28.3, "end": 28.7},
+      {"word": "만한", "start": 28.8, "end": 29.1},
+      {"word": "작품입니다", "start": 29.2, "end": 29.8}
+    ]
+  }
+]

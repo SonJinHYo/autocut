@@ -1,0 +1,35 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.gstack/
+
+# AutoCut generated artifacts
+*_proxy.mp4
+*_audio.wav
+*_stt.json
+*_segments.json
+*_cuts.json
+final_cuts.json
+
+# Caches & OS files
+.pytest_cache/
+.benchmarks/
+.DS_Store
+
+# Claude Code linked worktrees — never commit (contains nested .git)
+.claude/worktrees/
+
+# Local-only — not for distribution
+.migration/
+context.txt
+
+# Input/output media
+videos/
+
