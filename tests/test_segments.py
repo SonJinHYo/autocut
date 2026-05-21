@@ -645,6 +645,30 @@ class TestGenerateSrt:
         finally:
             os.unlink(srt_path)
 
+    def test_srt_timeline_includes_preserved_silence(self):
+        """NG 없는 두 OK 사이 묵음이 보존되므로, 두 번째 자막의 시작
+        시각이 (1s 발화 + 3s 묵음) 뒤로 밀려 4초쯤에 온다."""
+        segs = [
+            make_speech(["가"], 0.0, 1.0, status="OK",
+                        corrected_text="가", corrections=[], gap_after=0.3),
+            make_silence(1.0, 4.0),
+            make_speech(["나"], 4.0, 5.0, status="OK",
+                        corrected_text="나", corrections=[], gap_after=0.3),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        with tempfile.NamedTemporaryFile(suffix=".srt", delete=False, mode="w") as f:
+            srt_path = f.name
+        try:
+            segment_analyzer.generate_srt(cut, srt_path)
+            with open(srt_path) as f:
+                content = f.read()
+        finally:
+            os.unlink(srt_path)
+        time_lines = [l for l in content.splitlines() if "-->" in l]
+        assert len(time_lines) == 2
+        second_start = time_lines[1].split(" --> ")[0]
+        assert second_start.startswith("00:00:04")
+
 
 # ── Mock data validation ─────────────────────────────────────────────
 

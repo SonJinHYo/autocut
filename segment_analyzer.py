@@ -751,41 +751,64 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
     }
 
 
+def _orig_to_output_offset(cut_start: float, cut_end: float,
+                           cut_ranges: list, t: float) -> float:
+    """원본 시각 t를 한 세그먼트 청크의 렌더 출력 타임라인으로 매핑한다.
+
+    [cut_start, t] 안에서 cut_ranges로 잘려나가지 않고 남는 오디오의
+    총 길이를 돌려준다.
+    """
+    t = min(max(t, cut_start), cut_end)
+    kept = 0.0
+    for s, e in segment_ops.expand_cut_range_chunks(cut_start, cut_end, cut_ranges):
+        if t >= e:
+            kept += e - s
+        elif t > s:
+            kept += t - s
+    return kept
+
+
 def generate_srt(cut_list: dict, output_path: str):
-    """Generate SRT subtitle file based on edited timeline."""
+    """렌더 출력 타임라인에 맞춘 SRT 자막 파일을 생성한다.
+
+    출력은 OK/FIX 세그먼트 사이의 원본 묵음을 보존하므로, 타임라인은
+    각 청크의 실제(cut_ranges 제거 후) 길이만큼 전진한다. 각 자막은
+    발화 구간(effective_start~end)에만 표시되어, 보존된 묵음 동안
+    자막이 늘어붙지 않는다.
+    """
     segments = cut_list["segments"]
     if not segments:
         return
-    
-    # Calculate new timeline positions
+
     current_time = 0.0
     srt_entries = []
-    
-    for i, seg in enumerate(segments):
-        seg_duration = seg["cut_end"] - seg["cut_start"]
-        start_time = current_time
-        end_time = current_time + seg_duration
-        
+
+    for seg in segments:
+        cs = seg["cut_start"]
+        ce = seg["cut_end"]
+        crs = seg.get("cut_ranges") or []
+        net = sum(e - s for s, e in
+                  segment_ops.expand_cut_range_chunks(cs, ce, crs))
+        eff = seg.get("effective_start", seg["start"])
+        cap_start = current_time + _orig_to_output_offset(cs, ce, crs, eff)
+        cap_end = current_time + _orig_to_output_offset(cs, ce, crs, seg["end"])
         text = seg["text"]
-        if text.strip():
+        if text.strip() and cap_end > cap_start:
             srt_entries.append({
                 "index": len(srt_entries) + 1,
-                "start": start_time,
-                "end": end_time,
+                "start": cap_start,
+                "end": cap_end,
                 "text": text,
             })
-        
-        current_time = end_time
-        if i < len(segments) - 1:
-            current_time += seg.get("gap_after", MIN_GAP_SAME_TOPIC)
-    
-    # Write SRT file
+        current_time += net
+
     with open(output_path, "w", encoding="utf-8") as f:
         for entry in srt_entries:
             f.write(f"{entry['index']}\n")
-            f.write(f"{_format_srt_time(entry['start'])} --> {_format_srt_time(entry['end'])}\n")
+            f.write(f"{_format_srt_time(entry['start'])} --> "
+                    f"{_format_srt_time(entry['end'])}\n")
             f.write(f"{entry['text']}\n\n")
-    
+
     print(f"[SRT] Saved {len(srt_entries)} subtitle entries to {output_path}")
 
 
