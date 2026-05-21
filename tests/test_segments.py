@@ -580,6 +580,21 @@ class TestGenerateCutList:
         # tail padding extends forward into the trailing NG
         assert only["cut_end"] > 1.6
 
+    def test_estimated_duration_includes_preserved_silence(self):
+        """묵음이 출력에 보존되므로 estimated_duration은 OK 발화 길이뿐
+        아니라 보존된 묵음까지 포함한 실제 렌더 길이여야 한다."""
+        segs = [
+            make_speech(["가"], 0.0, 1.0, status="OK",
+                        corrected_text="가", corrections=[], gap_after=0.3),
+            make_silence(1.0, 4.0),
+            make_speech(["나"], 4.0, 5.0, status="OK",
+                        corrected_text="나", corrections=[], gap_after=0.3),
+        ]
+        cut = segment_analyzer.generate_cut_list(segs, "t.m4a")
+        # 두 OK 청크가 맞붙어 첫 cut_start ~ 마지막 cut_end 까지 연속.
+        expected = cut["segments"][-1]["cut_end"] - cut["segments"][0]["cut_start"]
+        assert abs(cut["summary"]["estimated_duration"] - round(expected, 1)) < 0.05
+
 
 # ── generate_srt ─────────────────────────────────────────────────────
 

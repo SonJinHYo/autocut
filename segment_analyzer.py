@@ -718,14 +718,11 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
                 ok_segments[i - 1]["cut_end"] = round(mid, 3)
                 ok_segments[i]["cut_start"] = round(mid, 3)
 
-    def _seg_audible(s):
-        d = s.get("duration", 0)
-        for cr_s, cr_e in (s.get("cut_ranges") or []):
-            d -= max(0.0, cr_e - cr_s)
-        return max(0.0, d)
-
-    total_ok = sum(_seg_audible(s) for s in ok_segments)
-    total_gaps = sum(s.get("gap_after", 0.3) for s in ok_segments[:-1]) if len(ok_segments) > 1 else 0
+    estimated = sum(
+        sum(e - s for s, e in segment_ops.expand_cut_range_chunks(
+            seg["cut_start"], seg["cut_end"], seg.get("cut_ranges") or []))
+        for seg in ok_segments
+    )
 
     suspect_words_total = sum(
         len(seg.get("suspect_word_indices", []))
@@ -741,7 +738,7 @@ def generate_cut_list(segments: list, source_file: str) -> dict:
             "ng_segments": len(ng_segments),
             "silence_segments": len(silence_segments),
             "original_duration": round(segments[-1]["end"], 1) if segments else 0,
-            "estimated_duration": round(total_ok + total_gaps, 1),
+            "estimated_duration": round(estimated, 1),
             "text_corrections": sum(1 for s in ok_segments if s.get("corrections")),
             "suspect_words": suspect_words_total,
         },
